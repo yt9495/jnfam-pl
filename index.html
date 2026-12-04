@@ -150,6 +150,40 @@ table.t tfoot td{font-weight:700;background:var(--surface-2)}
 .spin{width:12px;height:12px;border:2px solid #cbd5e1;border-top-color:var(--accent);border-radius:50%;display:inline-block;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .chart-box{position:relative;height:260px}
+.kpi2{padding:14px 16px 10px;display:flex;flex-direction:column}
+.kpi2 .l{font-size:12.5px;color:var(--text-2);font-weight:600;letter-spacing:.01em}
+.kpi2 .v{font-size:25px;font-weight:750;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpi2 .v.neg{color:var(--bad)}.kpi2 .v.pos{color:var(--text)}
+.kpi2 .s{font-size:12px;color:var(--text-2);margin-top:2px}.kpi2 .s b{color:var(--text)}
+.kpi2 .kf{display:flex;align-items:flex-end;gap:8px;margin-top:8px}
+.kpi2 .spark{width:120px;height:34px;flex:none}
+.kpi2 .chg{font-size:12px;font-weight:700;display:flex;flex-direction:column;line-height:1.2;margin-left:auto;text-align:right}
+.kpi2 .chg small{font-weight:500;color:var(--muted);font-size:10.5px}
+.kpi2 .chg.g{color:var(--good)}.kpi2 .chg.b{color:var(--bad)}
+.kpi2.hero{border:1.5px solid #cfc8f3;background:linear-gradient(180deg,#faf9ff,#fff)}
+.grid-a{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px}
+.grid-b{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media (max-width:1200px){.grid-a,.grid-b{grid-template-columns:1fr}}
+.fct th.fc,.fct td.fc{background:#f4f7fd}
+.fct tr.sec td.fc{background:#e6ecf7}.fct tr.tot td.fc{background:#e3def9}.fct tr.tot.op td.fc{background:#7a6dd3}
+.fct .fcb{font-size:10px;font-weight:600;color:#2a78d6;text-transform:uppercase;letter-spacing:.04em}
+.fct td.tA,.fct th.tA{border-left:2px solid var(--line)}.fct td.tF,.fct th.tF{background:#eef3fb}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-2)}
+.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.lg i.ln{height:3px;width:16px;border-radius:2px}.lg i.dash{background:repeating-linear-gradient(90deg,#9b8de9 0 5px,transparent 5px 8px)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:12px;padding:6px 11px;border-radius:20px;font-weight:500}
+.chip.w{background:var(--warn-l);color:var(--warn)}.chip.e{background:var(--bad-l);color:var(--bad)}.chip.click{cursor:pointer}
+.card-h h3{font-size:14.5px}
+/* statement readability */
+table.t.pl{font-size:13.5px}
+.pl td{padding:8px 12px}
+.pl tr.sec td{background:#eef0f6;font-size:13.5px;border-top:1px solid #dfe2ea}
+.pl tr.tot td{font-size:14px}
+.pl tr.tot.op td{background:#5b4bc4;color:#fff;border-top:0}
+.pl tr.tot.op td.neg{color:#ffd1d1}
+.pl tr:not(.sec):not(.tot):nth-child(even) td{background:#fcfcfd}
+
 #gate{position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
 .gate-card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(16,24,40,.08);padding:34px 30px;max-width:440px;width:100%;text-align:center}
 .gate-card h2{margin:0 0 8px;font-size:19px}
@@ -200,7 +234,35 @@ function toast(msg, err) { const d = document.createElement('div'); d.textConten
 
 /* ---------- i18n ---------- */
 const L = {
-  pl: ['P&L', '손익'], costs: ['Unit costs', '물질·운송 단가'], kg: ['Sold quantity (kg)', '판매 수량 (kg)'], adj: ['Adjustments', '수동 조정'], settings: ['Settings', '설정'],
+  dash: ['Dashboard', '대시보드'], d_trend: ['Monthly revenue · cost · operating profit', '월별 매출 · 비용 · 영업이익'], d_trendSub: ['cost = COGS + SG&A', '비용 = 매출원가 + 판관비'], d_totCost: ['Total cost', '총비용'],
+  d_bridge: ['Revenue → operating profit', '매출 → 영업이익 구조'], d_margin: ['Margin trend', '이익률 추이'], d_cost: ['Cost structure', '비용 구성'], d_costSub: ['by month', '월별'],
+  d_matLed: ['Goods COGS (ledger)', '상품 원가 (수불부)'], d_mat: ['Material', '물질 원가'], d_frt: ['Freight · duty', '운송·관세'], d_othMfg: ['Other production', '기타 제조원가'],
+  d_prodM: ['Revenue by product', '품목별 매출 추이'], d_prodShare: ['Revenue share by product', '품목별 매출 비중'], d_other: ['Other', '기타'],
+  d_sgaTop: ['SG&A — top accounts', '판관비 — 주요 계정'], d_othTop: ['Other production costs — top accounts', '기타 제조원가 — 주요 계정'], d_click: ['click a bar for details', '막대 클릭 시 상세'],
+  pl: ['P&L statement', '손익계산서'], fcst: ['Forecast', '영업이익 예측'],
+  fc_src: ['Revenue app', '매출 예측 앱'], fc_conf: ['confirmed', '확정'], fc_roll: ['rolling', '롤링'], fc_actual: ['Actual', '실적'], fc_fc: ['Forecast', '예측'],
+  fc_fixed: ['Recurring (AP templates)', '정기 지출 (AP 템플릿)'], fc_avg: ['Other — avg of last {n} months', '기타 — 최근 {n}개월 평균'], fc_avgSrc: ['Average', '평균'], fc_var: ['Outbound freight ({p}% of sales)', '출하 운송비 (매출의 {p}%)'],
+  fc_upd: ['Volumes updated {d}', '수량 최종 수정 {d}'], fc_h: ['Horizon', '예측 기간'], fc_qty: ['Volumes', '수량'], fc_q_confirmed: ['Confirmed only', '확정만'], fc_q_both: ['Confirmed + rolling', '확정 + 롤링'],
+  fc_rfErr: ['Cannot read the Revenue app data (rf_data): {e}', '매출 예측 앱 데이터(rf_data)를 읽을 수 없음: {e}'], fc_rfEmpty: ['No volumes in the Revenue app yet', '매출 예측 앱에 수량이 없습니다'],
+  fc_noLed: ['Inventory ledger not connected — goods cost uses the recent COGS ratio', '수불부 미연결 — 상품 원가를 최근 원가율로 추정 중'],
+  fc_ckCost: ['No ledger cost for {x} — using recent COGS ratio {p}% (enter $/kg below)', '수불부 원가 없음: {x} — 최근 원가율 {p}% 적용 중 (아래에서 $/kg 입력 가능)'],
+  fc_ckUnit: ['{x} is priced per unit, not kg — cost uses the recent COGS ratio', '{x}는 kg이 아닌 개수 단가 — 최근 원가율로 원가 추정'],
+  fc_ckPrice: ['{n} volume entries without a selling price: {x}', '판매가 없는 수량 {n}건: {x}'],
+  fc_kRev: ['Revenue — next {n} months', '향후 {n}개월 매출'], fc_kGp: ['Gross profit — next {n} months', '향후 {n}개월 매출총이익'], fc_kOp: ['Operating profit — next {n} months', '향후 {n}개월 영업이익'], fc_perM: ['avg/mo', '월평균'],
+  fc_kY: ['{y} operating profit', '{y}년 영업이익'], fc_yNote: ['{a} months actual + {f} forecast', '실적 {a}개월 + 예측 {f}개월'],
+  fc_trend: ['Monthly revenue and operating profit — actual + forecast', '월별 매출 · 영업이익 — 실적 + 예측'], fc_prod: ['Forecast revenue by product', '품목별 예측 매출'], fc_costS: ['Forecast cost structure', '예측 비용 구성'],
+  fc_fixedC: ['Recurring (production)', '정기 지출 (제조)'], fc_avgC: ['Other production (avg)', '기타 제조원가 (평균)'], fc_fixedS: ['Recurring (SG&A)', '정기 지출 (판관비)'], fc_avgS: ['SG&A (avg)', '판관비 (평균)'], fc_varS: ['Outbound freight', '출하 운송비'],
+  fc_table: ['P&L — actual + forecast', '손익 — 실적 + 예측'], fc_tableSub: ['shaded columns are forecast', '음영 열 = 예측'],
+  fc_aCost: ['Goods cost per kg', '상품 원가 단가 ($/kg)'], fc_aCostSub: ['From the inventory ledger: current average cost of stock on hand (purchase + freight + duty + inland). Enter $/kg to override, e.g. when the JNF price changes.', '수불부 현재 재고 평균 단가(매입가+운임+관세+내륙운송). JNF 매입가 변경 등으로 원가가 바뀌면 직접 입력하세요.'],
+  fc_kg: ['kg, next {n}m', '향후 {n}개월 kg'], fc_avgPrice: ['Avg price', '평균 판매가'], fc_costKg: ['Cost $/kg', '원가 $/kg'], fc_override: ['Override $/kg', '직접 입력'],
+  fc_sMan: ['manual', '직접 입력'], fc_sLed: ['ledger', '수불부'], fc_sRatio: ['COGS ratio', '원가율 추정'],
+  fc_aOpex: ['Operating costs', '운영비 가정'], fc_n: ['Average over (months)', '평균 기간 (개월)'], fc_win: ['Window', '기준 기간'], fc_varL: ['Outbound freight (824)', '출하 운송비 (824)'], fc_ofRev: ['of sales', '매출 대비'],
+  fc_avgNote: ['Averages leave out recurring-type AP charges (payroll, rent, …) — those come from the recurring templates below.', '평균에서는 정기 지출성 AP(급여·렌트 등)를 빼고, 아래 정기 지출 템플릿으로 따로 반영합니다.'],
+  fc_avgOthL: ['Other production costs, monthly avg (excl. recurring)', '기타 제조원가 월평균 (정기 지출 제외)'], fc_avgSgaL: ['SG&A, monthly avg (excl. recurring)', '판관비 월평균 (정기 지출 제외)'],
+  fc_fixedT: ['Recurring templates (AP)', '정기 지출 템플릿 (AP)'], fc_perMo: ['per month', '월 환산'], fc_from: ['from', '시작'],
+  fq_monthly: ['monthly', '매월'], fq_weekly: ['weekly', '매주'], fq_biweekly: ['bi-weekly', '격주'], fq_quarterly: ['quarterly', '분기'], fq_semiannual: ['semi-annual', '반기'], fq_annual: ['annual', '매년'],
+  fc_dash: ['Actual + forecast operating profit', '실적 + 예측 영업이익'], fc_more: ['Forecast details →', '예측 상세 →'],
+  fc_how: ['• <b>Revenue</b> = volumes × selling price from the Revenue & Cash Flow app. "Confirmed + rolling": where a confirmed line has volume for a customer/product/month, the rolling line is ignored for that month.<br>• <b>Goods COGS</b> = forecast kg × current ledger average cost of the same item and concentration (or your $/kg). Lines with no ledger cost use the goods-COGS ÷ chemical-sales ratio of the averaging window.<br>• <b>Recurring costs</b> = AP recurring templates (amount × occurrences), production (500s) or SG&A (800s) by account.<br>• <b>Other costs</b> = monthly average of AP expense in the last N full months, excluding recurring-type charges; outbound freight (824) as % of sales.<br>• Manual adjustments dated in forecast months are included. This month is shown as forecast.', '• <b>매출</b> = 매출 예측 앱의 수량 × 판매가. "확정 + 롤링"은 같은 고객·품목·월에 확정 수량이 있으면 그 달 롤링은 빼고 계산.<br>• <b>상품 매출원가</b> = 예측 kg × 같은 품목·농도의 수불부 현재 평균 단가 (직접 입력 시 그 값). 수불부 단가가 없으면 평균 기간의 상품원가 ÷ 화학물질 매출 비율로 추정.<br>• <b>정기 지출</b> = AP 정기 지출 템플릿 (금액 × 발생 횟수), 계정에 따라 제조원가(500번대)·판관비(800번대).<br>• <b>기타 비용</b> = 최근 N개월 AP 비용의 월평균 (정기 지출성 건 제외), 출하 운송비(824)는 매출 대비 %.<br>• 예측 월에 입력한 수동 조정도 포함. 이번 달은 예측으로 표시.'], costs: ['Unit costs', '물질·운송 단가'], kg: ['Sold quantity (kg)', '판매 수량 (kg)'], adj: ['Adjustments', '수동 조정'], settings: ['Settings', '설정'],
   brandSub: ['Operating profit', '영업이익'], period: ['Period', '기간'], cols: ['Columns', '열'], c_month: ['Monthly', '월별'], c_quarter: ['Quarterly', '분기별'], c_total: ['Total only', '합계만'],
   per_thisMonth: ['This month', '이번 달'], per_lastMonth: ['Last month', '지난 달'], per_month: ['Pick a month', '월 선택'], per_thisQ: ['This quarter', '이번 분기'], per_lastQ: ['Last quarter', '지난 분기'],
   per_ytd: ['Year to date', '올해 누계'], per_lastYear: ['Last year', '작년'], per_custom: ['Custom range', '직접 지정'],
@@ -323,6 +385,7 @@ function subscribeAll() {
     ...['vendors', 'invoices', 'payments'].map(c => [ar + c, x => D.ar[c] = x, true]),
     ...PL_COLS.map(c => [plCol(c), x => PL[c] = x, false]),
   ];
+  if (typeof rfSubscribe === 'function') rfSubscribe();
   return Promise.all(map.map(([name, setter, required]) => new Promise((res, rej) => {
     let first = true;
     SUBS.push(fdb().collection(name).onSnapshot(snap => {
@@ -392,7 +455,7 @@ function ledgerBook() {
   LED.outbound.forEach(r => { if (r.category !== '충전' && r.item) g(key(r)).outs.push(r); });
   const ships = []; const endByMonth = new Map();   // 'YYYY-MM' -> goods value at month end (only months with activity per group; carried)
   const monthsAll = new Set();
-  const perGroup = [];
+  const perGroup = []; const unitNow = {};
   for (const [k, x] of groups) {
     const byM = new Map(); const slot = m => { if (!byM.has(m)) byM.set(m, { ins: [], outs: [] }); return byM.get(m); };
     x.ins.forEach(r => slot(lArrD(r).slice(0, 7)).ins.push(r)); x.outs.forEach(r => slot(lOutD(r).slice(0, 7)).outs.push(r));
@@ -405,12 +468,13 @@ function ledgerBook() {
       q = dq - outQ; a = a + inA - outC; ends.push([m, a, q]); monthsAll.add(m);
     }
     perGroup.push({ k, beg: x.beg, ends });
+    { const [it, pu] = k.split('|'); const c = Math.round(+pu <= 1 ? +pu * 100 : +pu); const lm = ends.length ? ends[ends.length - 1][0] : ''; unitNow[it + '|' + c] = { avg: q > 0.5 ? a / q : last, q, asOf: lm }; const w = unitNow[it + '|*'] || (unitNow[it + '|*'] = { q: 0, a: 0, avg: 0 }); if (q > 0.5) { w.q += q; w.a += a; w.avg = w.a / w.q; } else if (!w.avg) w.avg = last; }
   }
   /* goods value at end of a month = each group's last value on/before that month */
   const endAt = ym => perGroup.reduce((s, pg) => { let v = pg.beg.a; for (const [m, a] of pg.ends) if (m <= ym) v = a; return s + v; }, 0);
   const lastShip = LED.outbound.filter(r => r.category !== '충전').map(r => lds(r.date)).filter(Boolean).sort().pop() || '';
   const est = LED.inbound.filter(r => (r.invType === '상품' || r.invType === '미착품') && (lCostSt(r, 'freight') !== 'actual' || lCostSt(r, 'duty') !== 'actual')).length;
-  LED.cache = { ships, endAt, lastShip, est };
+  LED.cache = { ships, endAt, lastShip, est, unitNow };
   return LED.cache;
 }
 
@@ -620,8 +684,375 @@ function bindPeriod() {
   $$('[data-basis]').forEach(b => b.onclick = async () => { try { await setMeta('cogsBasis', b.dataset.basis); render(); } catch (e) { toast(e.message, true); } });
 }
 
-/* ---------- P&L ---------- */
 let LAST = null;
+/* ---------- Dashboard ---------- */
+const PAL = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+const C_GOOD = '#15803d', C_BAD = '#c53030', C_GRID = '#eef0f3', C_TXT = '#4b5563';
+const kfmt = n => { n = +n || 0; const a = Math.abs(n), s = n < 0 ? '-' : ''; return a >= 1e6 ? `${s}$${(a / 1e6).toFixed(2)}M` : a >= 1e3 ? `${s}$${(a / 1e3).toFixed(0)}K` : `${s}$${a.toFixed(0)}`; };
+const pctS = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '–';
+function chartBase(extra = {}) {
+  return Object.assign({ maintainAspectRatio: false, animation: { duration: 250 }, interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'rectRounded', color: C_TXT, font: { size: 12 } } },
+      tooltip: { backgroundColor: '#111827', padding: 10, titleFont: { size: 12 }, bodyFont: { size: 12 }, callbacks: { label: x => ` ${x.dataset.label}: ${money(x.raw)}` } } },
+    scales: { x: { grid: { display: false }, ticks: { color: C_TXT, font: { size: 11 } } }, y: { grid: { color: C_GRID }, border: { display: false }, ticks: { color: C_TXT, font: { size: 11 }, callback: v => kfmt(v) } } } }, extra);
+}
+const barDs = (label, data, color, o = {}) => ({ type: 'bar', label, data, backgroundColor: color, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 30, categoryPercentage: .7, barPercentage: .9, borderColor: '#fff', borderWidth: { top: 0, left: 1, right: 1, bottom: 0 }, ...o });
+function sparkSVG(vals, color) {
+  if (vals.length < 2) return '';
+  const w = 120, h = 34, mn = Math.min(0, ...vals), mx = Math.max(0, ...vals), rg = (mx - mn) || 1;
+  const x = i => (i / (vals.length - 1)) * (w - 4) + 2, y = v => h - 3 - ((v - mn) / rg) * (h - 6);
+  const pts = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const zero = mn < 0 ? `<line x1="0" x2="${w}" y1="${y(0)}" y2="${y(0)}" stroke="#d1d5db" stroke-dasharray="2 2"/>` : '';
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${zero}<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/><circle cx="${x(vals.length - 1)}" cy="${y(vals[vals.length - 1])}" r="3" fill="${color}"/></svg>`;
+}
+function vDash() {
+  const r = periodRange(); const res = computePL(r.from, r.to); const st = statement(res); LAST = { r, res, st };
+  const months = monthKeys(r.from, res.to);
+  const q = UI.cols === 'quarter';
+  const keys = [...new Set(months.map(m => q ? colOf(m) : m))];
+  const lab = k => /Q/.test(k) ? colLabel(k) : monLabel(k);
+  const V = (row, k) => { if (!row) return 0; if (!q) return r2(row.m[k] || 0); let s = 0; for (const mo of months) if (colOf(mo) === k) s += row.m[mo] || 0; return r2(s); };
+  const ser = row => keys.map(k => V(row, k));
+  const revT = st.rev.total;
+  // KPI tiles with sparkline + change vs previous column
+  // compare the last complete month/quarter with the one before (a partial current period would always look like a drop)
+  const partial = res.to < todayStr() ? false : (q ? res.to < monthEnd(+res.to.slice(0, 4), Math.ceil(+res.to.slice(5, 7) / 3) * 3) : res.to < monthEnd(+res.to.slice(0, 4), +res.to.slice(5, 7)));
+  const cmpKeys = partial && keys.length > 2 ? keys.slice(0, -1) : keys;
+  const lastK = cmpKeys[cmpKeys.length - 1], prevK = cmpKeys[cmpKeys.length - 2];
+  const kpi = (label, row, color, opt = {}) => {
+    const vals = ser(row); const cur = V(row, lastK), prv = prevK ? V(row, prevK) : null;
+    const ch = prv != null && Math.abs(prv) > 0.5 ? (cur - prv) / Math.abs(prv) * 100 : null;
+    const up = ch != null && ch >= 0; const goodUp = opt.costLike ? !up : up;
+    const tot = row.total; const neg = tot < 0;
+    return `<div class="card kpi2 ${opt.hero ? 'hero' : ''}" ${opt.drill ? `data-act="nav" data-go="pl"` : ''}>
+      <div class="l">${label}</div>
+      <div class="v ${opt.sign ? (neg ? 'neg' : 'pos') : ''}">${money(tot)}</div>
+      <div class="s">${opt.marginOf ? `${t('margin')} <b>${pctS(tot, revT)}</b>` : opt.share ? `${t('share')} <b>${pctS(tot, revT)}</b>` : `${r.from} ~ ${res.to}`}</div>
+      <div class="kf">${sparkSVG(vals, color)}${ch != null ? `<span class="chg ${goodUp ? 'g' : 'b'}">${up ? '▲' : '▼'} ${Math.abs(ch).toFixed(0)}%<small>${lab(lastK)} vs ${lab(prevK)}</small></span>` : ''}</div></div>`;
+  };
+  const card = (title, id, sub = '', cls = '', h = 300) => `<div class="card ${cls}"><div class="card-h"><h3>${title}</h3>${sub ? `<span class="muted" style="font-size:12px">${sub}</span>` : ''}</div><div class="card-b"><div class="chart-box" style="height:${h}px"><canvas id="${id}"></canvas></div></div></div>`;
+  // checks (compact)
+  const ck = res.ck; const chips = [];
+  if (res.basis === 'ledger' && LED.status !== 'ok') chips.push(`<span class="chip e">${LED.status === 'loading' || LED.status === 'init' ? t('ledLoading') : t('ledNeed')} ${LED.status === 'login' || LED.status === 'err' ? `<button class="btn sm pri" data-act="ledLogin">${t('ledLogin')}</button>` : ''}</span>`);
+  if (ck.led && ck.led.lastShip && ck.led.lastShip < res.to) chips.push(`<span class="chip w">${t('ledLast', { d: ck.led.lastShip })}</span>`);
+  if (ck.led) { const dif = r2(ck.led.arChem - ck.led.ledSales); if (Math.abs(dif) > Math.max(1000, ck.led.arChem * 0.03)) chips.push(`<span class="chip w">${t('ledSalesDiff', { a: money(ck.led.arChem), b: money(ck.led.ledSales), c: money(dif) })}</span>`); }
+  if (ck.unassigned.length) chips.push(`<span class="chip w click" data-act="drill" data-k="sga.none">${t('ck_unassigned', { x: money(ck.unassigned.reduce((s, i) => s + (+i.amount || 0), 0)) + ' (' + ck.unassigned.length + ')' })} →</span>`);
+  if (ck.variable.length) chips.push(`<span class="chip w">${t('ck_var', { n: ck.variable.length, x: money(ck.variable.reduce((s, i) => s + (+i.amount || 0), 0)) })}</span>`);
+  const head = pageHead(t('dash'), '', `${periodCtl(r)}<span class="seg">${['ledger', 'ap'].map(b => `<button data-basis="${b}" class="${res.basis === b ? 'on' : ''}">${t('basis_' + b)}</button>`).join('')}</span><span class="seg">${['month', 'quarter'].map(c => `<button data-cols="${c}" class="${(q ? 'quarter' : 'month') === c ? 'on' : ''}">${t('c_' + c)}</button>`).join('')}</span>`);
+  let h = head;
+  if (chips.length) h += `<div class="chips">${chips.join('')}</div>`;
+  h += `<div class="kpis">${kpi(t('revenue'), st.rev, PAL[0])}${kpi(t('cogs'), st.cogs, PAL[1], { share: 1, costLike: 1 })}${kpi(t('gp'), st.gp, PAL[2], { marginOf: 1, sign: 1 })}${kpi(t('sga'), st.sga, PAL[3], { share: 1, costLike: 1 })}${kpi(t('op'), st.op, PAL[6], { marginOf: 1, sign: 1, hero: 1 })}</div>`;
+  h += `<div class="grid-a">${card(t('d_trend'), 'chTrend', t('d_trendSub'), 'span2', 320)}${card(t('d_bridge'), 'chBridge', `${r.from} ~ ${res.to}`, '', 320)}</div>`;
+  h += `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>${t('fc_dash')}</h3><span class="sp"></span>${fcLegend()}<a class="btn sm" href="#fcst" style="margin-left:10px;text-decoration:none">${t('fc_more')}</a></div><div class="card-b"><div class="chart-box" style="height:280px"><canvas id="chDFc"></canvas></div></div></div>`;
+  h += `<div class="grid-b">${card(t('d_margin'), 'chMargin', '', '', 260)}${card(t('d_cost'), 'chCost', t('d_costSub'), '', 260)}</div>`;
+  h += `<div class="grid-b">${card(t('d_prodM'), 'chProdM', '', '', 280)}${card(t('d_prodShare'), 'chProd', '', '', 280)}</div>`;
+  h += `<div class="grid-b">${card(t('d_sgaTop'), 'chSga', t('d_click'), '', 300)}${card(t('d_othTop'), 'chOth', t('d_click'), '', 300)}</div>`;
+  setTimeout(() => {
+    bindPeriod(); if (!window.Chart) return;
+    try { CH.dfc = fcSeriesChart($('#chDFc'), fcAll()); } catch (e) { console.error(e); }
+    const labels = keys.map(lab);
+    // 1. trend: revenue / total cost / operating profit
+    const opV = ser(st.op);
+    const costV = keys.map(k => r2(V(st.cogs, k) + V(st.sga, k)));
+    CH.trend = new Chart($('#chTrend'), { data: { labels, datasets: [
+      barDs(t('revenue'), ser(st.rev), PAL[0], { order: 2 }),
+      barDs(t('d_totCost'), costV, '#c3c8d1', { order: 2 }),
+      { type: 'line', label: t('op'), data: opV, borderColor: PAL[6], backgroundColor: PAL[6], borderWidth: 2, pointRadius: 4, pointBackgroundColor: opV.map(v => v < 0 ? C_BAD : PAL[6]), pointBorderColor: '#fff', pointBorderWidth: 2, tension: .25, order: 1 }] }, options: chartBase() });
+    // 2. bridge (waterfall)
+    const rv = st.rev.total, cg = st.cogs.total, gp = st.gp.total, sg = st.sga.total, op = st.op.total;
+    const wf = [[0, rv], [gp, rv], [0, gp], [op, gp], [0, op]];
+    const wfC = [PAL[0], '#e8a07c', gp < 0 ? C_BAD : PAL[2], '#efc96b', op < 0 ? C_BAD : PAL[6]];
+    const wfV = [rv, -cg, gp, -sg, op];
+    CH.bridge = new Chart($('#chBridge'), { type: 'bar', data: { labels: [t('revenue'), t('cogs'), t('gp'), t('sga'), t('op')], datasets: [{ label: '', data: wf, backgroundColor: wfC, borderRadius: 4, borderSkipped: false, maxBarThickness: 46 }] },
+      options: chartBase({ interaction: { mode: 'nearest', intersect: true }, plugins: { legend: { display: false }, tooltip: { backgroundColor: '#111827', callbacks: { label: x => ` ${money(wfV[x.dataIndex])}  (${pctS(wfV[x.dataIndex], rv)})` } } } }),
+      plugins: [{ id: 'wfLbl', afterDatasetsDraw(c) { const ctx = c.ctx; ctx.save(); ctx.font = '600 11px Inter,"Noto Sans KR",sans-serif'; ctx.fillStyle = '#111827'; ctx.textAlign = 'center'; c.getDatasetMeta(0).data.forEach((b, i) => { ctx.fillText(kfmt(wfV[i]), b.x, Math.min(b.y, b.base) - 6); }); ctx.restore(); } }] });
+    // 3. margins
+    const gpm = keys.map(k => { const v = V(st.rev, k); return v ? r2(V(st.gp, k) / v * 100) : null; });
+    const opm = keys.map(k => { const v = V(st.rev, k); return v ? r2(V(st.op, k) / v * 100) : null; });
+    CH.margin = new Chart($('#chMargin'), { type: 'line', data: { labels, datasets: [
+      { label: t('gp') + ' %', data: gpm, borderColor: PAL[2], backgroundColor: PAL[2], borderWidth: 2, pointRadius: 3, tension: .25, spanGaps: true },
+      { label: t('op') + ' %', data: opm, borderColor: PAL[6], backgroundColor: PAL[6], borderWidth: 2, pointRadius: 3, tension: .25, spanGaps: true }] },
+      options: chartBase({ plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'rectRounded', color: C_TXT, font: { size: 12 } } }, tooltip: { backgroundColor: '#111827', callbacks: { label: x => ` ${x.dataset.label}: ${x.raw == null ? '–' : x.raw.toFixed(1) + '%'}` } } },
+        scales: { x: { grid: { display: false }, ticks: { color: C_TXT, font: { size: 11 } } }, y: { grid: { color: (c) => c.tick.value === 0 ? '#9ca3af' : C_GRID }, border: { display: false }, ticks: { color: C_TXT, font: { size: 11 }, callback: v => v + '%' }, min: Math.max(-100, Math.floor(Math.min(0, ...gpm.filter(x => x != null), ...opm.filter(x => x != null)) / 10) * 10), max: Math.min(100, Math.ceil(Math.max(10, ...gpm.filter(x => x != null), ...opm.filter(x => x != null)) / 10) * 10) } } }) });
+    // 4. cost structure stacked
+    const costRows = [[res.basis === 'ledger' ? t('d_matLed') : t('d_mat'), st.mat, PAL[1]], [t('d_frt'), st.frt, PAL[3]], [t('d_othMfg'), st.oth, PAL[4]], [t('sga'), st.sga, PAL[0]]];
+    if (st.duty) costRows.splice(2, 0, [t('dutyRefund'), st.duty, PAL[5]]);
+    CH.cost = new Chart($('#chCost'), { type: 'bar', data: { labels, datasets: costRows.filter(x => x[1] && x[1].total).map(([l, row, c]) => barDs(l, ser(row), c, { stack: 's', borderWidth: { top: 2, bottom: 0, left: 0, right: 0 } })) },
+      options: chartBase({ scales: { x: { stacked: true, grid: { display: false }, ticks: { color: C_TXT, font: { size: 11 } } }, y: { stacked: true, grid: { color: C_GRID }, border: { display: false }, ticks: { color: C_TXT, font: { size: 11 }, callback: v => kfmt(v) } } } }) });
+    // 5. revenue by product
+    const prods = [...st.rev.children].filter(c => Math.abs(c.total) > 0.5).sort((a, b) => b.total - a.total);
+    const top = prods.slice(0, 6), rest = prods.slice(6);
+    const pRows = rest.length ? [...top, { label: t('d_other'), m: rest.reduce((m, c) => { for (const k in c.m) m[k] = (m[k] || 0) + c.m[k]; return m; }, {}), total: rest.reduce((s, c) => s + c.total, 0) }] : top;
+    const pColor = i => i < 6 ? PAL[i] : '#9ca3af';
+    CH.prodM = new Chart($('#chProdM'), { type: 'bar', data: { labels, datasets: pRows.map((p, i) => barDs(p.label, ser(p), pColor(i), { stack: 'p', borderWidth: { top: 2, bottom: 0, left: 0, right: 0 } })) },
+      options: chartBase({ scales: { x: { stacked: true, grid: { display: false }, ticks: { color: C_TXT, font: { size: 11 } } }, y: { stacked: true, grid: { color: C_GRID }, border: { display: false }, ticks: { color: C_TXT, font: { size: 11 }, callback: v => kfmt(v) } } } }) });
+    hbar('chProd', pRows.map(p => p.label), pRows.map(p => p.total), pRows.map((p, i) => pColor(i)), rv, pRows.map(p => p.key));
+    // 6. top SG&A / other mfg accounts
+    const topN = (rows, n = 8) => { const a = [...rows].filter(x => Math.abs(x.total) > 0.5).sort((x, y) => y.total - x.total); return a.length > n ? [...a.slice(0, n - 1), { label: t('d_other'), total: a.slice(n - 1).reduce((s, x) => s + x.total, 0) }] : a; };
+    const flat = rows => rows.flatMap(x => x.children && x.children.length ? x.children : [x]);
+    const sgaR = topN(flat(st.sga.children)), othR = topN(flat(st.oth.children));
+    hbar('chSga', sgaR.map(x => x.label), sgaR.map(x => x.total), sgaR.map(x => x.key === 'sga.none' ? '#ec4647' : PAL[0]), st.sga.total, sgaR.map(x => x.key));
+    hbar('chOth', othR.map(x => x.label), othR.map(x => x.total), othR.map(() => PAL[4]), st.oth.total, othR.map(x => x.key));
+  });
+  return h;
+}
+function hbar(id, labels, data, colors, base, drillKeys) {
+  const el = $('#' + id); if (!el) return;
+  CH[id] = new Chart(el, { type: 'bar', data: { labels: labels.map(l => String(l).length > 26 ? String(l).slice(0, 25) + '…' : l), datasets: [{ label: '', data, backgroundColor: colors, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 22 }] },
+    options: chartBase({ indexAxis: 'y', layout: { padding: { right: 70 } }, interaction: { mode: 'nearest', axis: 'y', intersect: false },
+      onClick: (e, els) => { if (els.length && drillKeys && drillKeys[els[0].index]) ACT.drill({ dataset: { k: drillKeys[els[0].index] } }); },
+      onHover: (e, els) => { e.native.target.style.cursor = els.length && drillKeys && drillKeys[els[0].index] ? 'pointer' : 'default'; },
+      plugins: { legend: { display: false }, tooltip: { backgroundColor: '#111827', callbacks: { title: x => labels[x[0].dataIndex], label: x => ` ${money(x.raw)} (${pctS(x.raw, base)})` } } },
+      scales: { x: { grid: { color: C_GRID }, border: { display: false }, ticks: { color: C_TXT, font: { size: 11 }, callback: v => kfmt(v) } }, y: { grid: { display: false }, ticks: { color: '#111827', font: { size: 12 } } } } }),
+    plugins: [{ id: 'hbLbl', afterDatasetsDraw(c) { const ctx = c.ctx; ctx.save(); ctx.font = '600 11px Inter,"Noto Sans KR",sans-serif'; ctx.fillStyle = '#374151'; ctx.textBaseline = 'middle'; c.getDatasetMeta(0).data.forEach((b, i) => { ctx.fillText(`${kfmt(data[i])} · ${pctS(data[i], base)}`, Math.max(b.x, b.base) + 6, b.y); }); ctx.restore(); } }] });
+}
+
+/* =====================================================================
+   Forecast — future operating profit
+   Revenue   = Revenue & Cash Flow app (rf_data/fcst qty × rf_data/prices $/kg)
+   Goods COGS= forecast kg × current ledger cost/kg (item + purity), manual override per line
+   Fixed     = AP recurring templates (payroll, rent, lease, insurance …) by account category
+   Other     = average of the last N full months of AP expense (excluding recurring-type charges)
+   Variable  = outbound freight accounts as % of revenue (last N months)
+   ===================================================================== */
+const RFD = { fcst: [], prices: [], status: 'init', err: '' };
+const RF_PROD = { '불산': 'HF', '질산': 'HNO3', '염산': 'HCl', '황산': 'H2SO4', 'KOH': 'KOH', '과산화수소': 'H2O2', '기타': 'Other' };
+const rfProd = p => RF_PROD[p] || p;
+const addMonths = (ym, n) => { let [y, m] = ym.split('-').map(Number); m += n; y += Math.floor((m - 1) / 12); m = ((m - 1) % 12 + 12) % 12 + 1; return `${y}-${pad(m)}`; };
+const FC_VAR_ACC = ['824'];   // outbound (sales) freight — scales with revenue
+function rfSubscribe() {
+  const col = (CFG.rfPrefix ?? 'rf_') + 'data';
+  SUBS.push(fdb().collection(col).onSnapshot(snap => {
+    const by = {}; snap.docs.forEach(d => by[d.id] = d.data());
+    RFD.fcst = Array.isArray(by.fcst?.items) ? by.fcst.items : [];
+    RFD.prices = Array.isArray(by.prices?.items) ? by.prices.items : [];
+    RFD.updatedAt = by.fcst?._updatedAt || ''; RFD.status = 'ok'; scheduleRender();
+  }, err => { RFD.status = 'err'; RFD.err = err.code || err.message; scheduleRender(); }));
+}
+/* same carry-forward rule as the Revenue app */
+function rfPrice(product, conc, customer, ym) {
+  const p = RFD.prices.find(x => x.product === product && +x.conc === +conc && x.customer === customer);
+  if (!p || !p.months) return 0;
+  const ks = Object.keys(p.months).sort(); if (!ks.length) return 0;
+  let v = null; for (const k of ks) { if (k <= ym) v = +p.months[k]; else break; }
+  return v == null ? +p.months[ks[0]] : v;
+}
+function recOcc(tp, from, to) {   // occurrence dates of an AP recurring template within [from, to]
+  const F = { monthly: { m: 1 }, quarterly: { m: 3 }, semiannual: { m: 6 }, annual: { m: 12 }, weekly: { d: 7 }, biweekly: { d: 14 } }[tp.freq] || { m: 1 };
+  if (!tp.startDate || tp.active === false) return [];
+  const end = tp.endDate && tp.endDate < to ? tp.endDate : to; const out = [];
+  if (F.d) { let d = toDate(tp.startDate); for (let k = 0; k < 2000; k++) { const s = ymd(d); if (s > end) break; if (s >= from) out.push(s); d.setDate(d.getDate() + F.d); } return out; }
+  const s = toDate(tp.startDate); const day = Math.min(31, Math.max(1, +tp.day || s.getDate()));
+  for (let k = 0; k < 600; k++) { const y = s.getFullYear(), m = s.getMonth() + k * F.m; const last = new Date(y, m + 1, 0).getDate(); const d = ymd(new Date(y, m, Math.min(day, last))); if (d > end) break; if (d >= from && d >= tp.startDate) out.push(d); }
+  return out;
+}
+function fcSettings() { return { h: +plMeta('fcH', 12) || 12, qty: plMeta('fcQty', 'both'), n: Math.max(1, +plMeta('fcN', 6) || 6), cost: plMeta('fcCost', {}) || {} }; }
+function computeFcst(S = fcSettings()) {
+  const cur = todayStr().slice(0, 7); const months = Array.from({ length: S.h }, (_, i) => addMonths(cur, i));
+  const fFrom = cur + '-01', fTo = monthEnd(+months[months.length - 1].slice(0, 4), +months[months.length - 1].slice(5, 7));
+  const rows = new Map();
+  const R = (key, label, opt = {}) => { if (!rows.has(key)) rows.set(key, { key, label, m: {}, total: 0, items: [], ...opt }); return rows.get(key); };
+  const add = (key, label, mo, amount, item, opt) => { if (!amount) return; const r = R(key, label, opt); r.m[mo] = r2((r.m[mo] || 0) + amount); r.total = r2(r.total + amount); if (item) r.items.push({ ...item, date: mo + '-01', amount: r2(amount) }); };
+  const ck = { noPrice: [], noCost: [], unit: [] };
+  /* --- reference window: last N full months --- */
+  const wFromM = addMonths(cur, -S.n), wToM = addMonths(cur, -1);
+  const wFrom = wFromM + '-01', wTo = monthEnd(+wToM.slice(0, 4), +wToM.slice(5, 7));
+  const act = computePL(wFrom, wTo, 'ledger'); const stW = statement(act);
+  const revW = stW.rev.total;
+  /* --- cost per kg from the ledger: current average of each item|purity --- */
+  const unit = {}; if (LED.status === 'ok') { const lb = ledgerBook(); Object.assign(unit, lb.unitNow || {}); }
+  const chemRevW = stW.rev.children.filter(c => CHEM.includes(c.prod)).reduce((s, c) => s + c.total, 0);
+  const fbRatio = chemRevW > 0 && stW.mat.total > 0 ? stW.mat.total / chemRevW : 0;   // fallback: goods COGS ÷ chemical sales
+  const lines = {};   // per forecast line (product|conc) assumptions
+  /* --- revenue & goods COGS --- */
+  const grp = new Map();
+  for (const r of RFD.fcst) for (const mo of months) {
+    const q = +(r.months || {})[mo] || 0; if (!q) continue;
+    const k = `${r.product}|${r.conc}|${r.customer}|${mo}`; if (!grp.has(k)) grp.set(k, { r, mo, conf: 0, roll: 0 });
+    const g = grp.get(k); if (r.type === 'confirmed') g.conf += q; else g.roll += q;
+  }
+  for (const g of grp.values()) {
+    const { r, mo } = g; const q = S.qty === 'confirmed' ? g.conf : (g.conf > 0 ? g.conf : g.roll); if (!q) continue;
+    const code = rfProd(r.product); const conc = +r.conc; const lk = `${code}|${conc}`;
+    const price = rfPrice(r.product, conc, r.customer, mo);
+    const L = lines[lk] || (lines[lk] = { code, conc, kg: 0, rev: 0, cost: 0, src: '', avg: 0, customers: new Set() });
+    L.customers.add(r.customer);
+    if (!price) { ck.noPrice.push({ lk, customer: r.customer, mo }); }
+    const rev = q * price; L.kg += q; L.rev += rev;
+    const it = { src: t('fc_src'), party: r.customer, no: r.type === 'confirmed' ? t('fc_conf') : t('fc_roll'), memo: `${num(q)} ${price > 20 ? 'ea' : 'kg'} × $${price.toFixed(3)}` };
+    add('rev.' + code, prodLabel(code), mo, rev, it, { prod: code });
+    /* unit cost */
+    const ov = S.cost[lk]; const u = unit[lk] || unit[code + '|*'];
+    let c = 0;
+    if (ov !== undefined && ov !== '' && !isNaN(+ov)) { c = q * +ov; L.src = 'manual'; L.avg = +ov; }
+    else if (price > 20) { c = rev * fbRatio; L.src = 'ratio'; L.avg = price * fbRatio; if (!ck.unit.includes(lk)) ck.unit.push(lk); }
+    else if (u) { c = q * u.avg; L.src = 'ledger'; L.avg = u.avg; L.asOf = u.asOf; }
+    else { c = rev * fbRatio; L.src = 'ratio'; L.avg = price * fbRatio; if (!ck.noCost.includes(lk)) ck.noCost.push(lk); }
+    L.cost += c;
+    add('cogs.mat.' + code, prodLabel(code), mo, c, { ...it, memo: `${num(q)} × $${(c / q).toFixed(4)}` }, { prod: code });
+  }
+  /* --- fixed: AP recurring templates --- */
+  const tpls = (D.ap.recurring || []).filter(tp => tp.active !== false);
+  const fixed = [];
+  for (const tp of tpls) {
+    const v = apV.get(tp.vendorId); if (roleOf(v) === 'exclude') continue;
+    const code = String(tp.accountCode || v?.accountCode || ''); const cat = code ? accCategory(code) : 'sga'; if (cat === 'asset') continue;
+    let tot = 0;
+    for (const d of recOcc(tp, fFrom, fTo)) { const a = +tp.amount || 0; tot += a; add(cat === 'cogs' ? 'cogs.o.fix' : 'sga.fix', t('fc_fixed'), d.slice(0, 7), a, { src: 'AP ↻', party: v?.name || '—', no: tp.name, memo: accLabel(code) }); }
+    fixed.push({ name: tp.name, vendor: v?.name || '—', code, cat, amount: +tp.amount || 0, freq: tp.freq, start: tp.startDate, perMonth: tot / S.h, variable: !!tp.variable });
+  }
+  /* --- averages of the reference window (recurring-type charges excluded — the templates cover them) --- */
+  const recLike = i => i.source === 'recurring' || tpls.some(tp => tp.vendorId === i.vendorId && Math.abs((+i.amount || 0) - (+tp.amount || 0)) <= 0.15 * (+tp.amount || 0));
+  const avg = { cogs: 0, sga: 0, varAmt: 0, byAcc: {} };
+  for (const i of D.ap.invoices) {
+    if (!(i.invoiceDate >= wFrom && i.invoiceDate <= wTo)) continue;
+    const v = apV.get(i.vendorId); const role = roleOf(v); if (role !== 'expense') continue;
+    const code = String(i.accountCode || v?.accountCode || ''); const cat = code ? accCategory(code) : 'none'; if (cat === 'asset') continue;
+    const amt = +i.amount || 0;
+    if (FC_VAR_ACC.includes(code)) { avg.varAmt += amt; continue; }
+    if (recLike(i)) continue;
+    const b = cat === 'cogs' ? 'cogs' : 'sga'; avg[b] += amt; const lab = code ? accLabel(code) : t('unassigned'); avg.byAcc[b + '|' + lab] = (avg.byAcc[b + '|' + lab] || 0) + amt;
+  }
+  for (const p of D.ap.payments) if (p.date >= wFrom && p.date <= wTo && +p.fee && roleOf(apV.get(p.vendorId)) !== 'exclude') avg.sga += +p.fee;
+  avg.cogsM = avg.cogs / S.n; avg.sgaM = avg.sga / S.n; avg.varPct = revW > 0 ? avg.varAmt / revW : 0;
+  for (const mo of months) {
+    add('cogs.o.avg', t('fc_avg', { n: S.n }), mo, avg.cogsM, { src: t('fc_avgSrc'), party: '', no: '', memo: `${wFromM} ~ ${wToM} ÷ ${S.n}` });
+    add('sga.avg', t('fc_avg', { n: S.n }), mo, avg.sgaM, { src: t('fc_avgSrc'), party: '', no: '', memo: `${wFromM} ~ ${wToM} ÷ ${S.n}` });
+  }
+  const revRow = { m: {} }; for (const r of rows.values()) if (r.key.startsWith('rev.')) for (const mo in r.m) revRow.m[mo] = (revRow.m[mo] || 0) + r.m[mo];
+  for (const mo of months) add('sga.var', t('fc_var', { p: (avg.varPct * 100).toFixed(2) }), mo, (revRow.m[mo] || 0) * avg.varPct, { src: t('fc_avgSrc'), party: '', no: '', memo: `${(avg.varPct * 100).toFixed(2)}% × ${money(revRow.m[mo] || 0)}` });
+  /* --- manual adjustments dated in the forecast months --- */
+  for (const a of PL.adj) { if (!months.includes(a.month)) continue; const k = (a.type === 'cogs' ? 'cogs.adj.' : a.type === 'other' ? 'oth.adj.' : 'sga.adj.') + normKey(a.label); add(k, a.label, a.month, +a.amount || 0, { src: t('adj'), party: '', no: '', memo: a.memo || '' }); }
+  return { rows, months, ck, basis: 'ledger', from: fFrom, to: fTo, lines, fixed, avg, win: { from: wFromM, to: wToM, n: S.n, rev: revW }, fbRatio, S };
+}
+/* actual (Jan … last month) + forecast (this month …) */
+function fcAll() {
+  const fc = computeFcst(); const stF = statement(fc);
+  const cur = todayStr().slice(0, 7); const y0 = cur.slice(0, 4) + '-01';
+  let actMonths = [], stA = null;
+  if (y0 < cur) { const aTo = addMonths(cur, -1); const ra = computePL(y0 + '-01', monthEnd(+aTo.slice(0, 4), +aTo.slice(5, 7)), 'ledger'); stA = statement(ra); actMonths = monthKeys(y0, aTo); }
+  return { fc, stF, stA, actMonths, fcMonths: fc.months, cur };
+}
+
+/* ---------- Forecast view ---------- */
+let FCL = null;
+function fcSeriesChart(canvas, A, opts = {}) {
+  const { stF, stA, actMonths, fcMonths } = A; const all = [...actMonths, ...fcMonths]; const nA = actMonths.length;
+  const v = (k, mo, i) => i < nA ? (stA ? (stA[k].m[mo] || 0) : 0) : (stF[k].m[mo] || 0);
+  const rev = all.map((mo, i) => r2(v('rev', mo, i))), op = all.map((mo, i) => r2(v('op', mo, i)));
+  const fcRev = '#a9cbf2';
+  return new Chart(canvas, { data: { labels: all.map(monLabel), datasets: [
+    barDs(t('revenue'), rev, all.map((_, i) => i < nA ? PAL[0] : fcRev), { order: 2 }),
+    { type: 'line', label: t('op'), data: op, borderColor: PAL[6], backgroundColor: PAL[6], borderWidth: 2, tension: .25, order: 1, pointRadius: 4, pointBorderColor: '#fff', pointBorderWidth: 2,
+      pointBackgroundColor: op.map((x, i) => x < 0 ? C_BAD : i < nA ? PAL[6] : '#b3a7ef'), segment: { borderDash: c => c.p1DataIndex >= nA ? [5, 4] : undefined, borderColor: c => c.p1DataIndex >= nA ? '#9b8de9' : PAL[6] } }] },
+    options: chartBase({ plugins: { legend: { display: false }, tooltip: { backgroundColor: '#111827', callbacks: { title: x => `${x[0].label} · ${x[0].dataIndex < nA ? t('fc_actual') : t('fc_fc')}`, label: x => ` ${x.dataset.label}: ${money(x.raw)}` } } } }),
+    plugins: [{ id: 'fcSplit', afterDraw(c) { if (!nA || nA >= all.length) return; const xs = c.scales.x; const x = (xs.getPixelForValue(nA - 1) + xs.getPixelForValue(nA)) / 2; const ctx = c.ctx; ctx.save(); ctx.strokeStyle = '#9ca3af'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x, c.chartArea.top); ctx.lineTo(x, c.chartArea.bottom); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#6b7280'; ctx.font = '600 11px Inter,"Noto Sans KR",sans-serif'; ctx.textAlign = 'left'; ctx.fillText(t('fc_fc') + ' →', x + 6, c.chartArea.top + 10); ctx.textAlign = 'right'; ctx.fillText('← ' + t('fc_actual'), x - 6, c.chartArea.top + 10); ctx.restore(); } }] });
+}
+const fcLegend = () => `<div class="lg"><span><i style="background:${PAL[0]}"></i>${t('revenue')} (${t('fc_actual')})</span><span><i style="background:#a9cbf2"></i>${t('revenue')} (${t('fc_fc')})</span><span><i class="ln" style="background:${PAL[6]}"></i>${t('op')}</span><span><i class="ln dash"></i>${t('op')} (${t('fc_fc')})</span></div>`;
+function vFcst() {
+  const S = fcSettings(); const A = fcAll(); FCL = A; const { fc, stF, stA, actMonths, fcMonths, cur } = A;
+  const head = pageHead(t('fcst'), RFD.updatedAt ? t('fc_upd', { d: RFD.updatedAt.slice(0, 16).replace('T', ' ') }) : '', `
+    <label class="chk">${t('fc_h')}</label><span class="seg">${[6, 12, 18, 24].map(n => `<button data-fch="${n}" class="${S.h === n ? 'on' : ''}">${n}${LANG === 'ko' ? '개월' : 'm'}</button>`).join('')}</span>
+    <label class="chk">${t('fc_qty')}</label><span class="seg">${['confirmed', 'both'].map(q => `<button data-fcq="${q}" class="${S.qty === q ? 'on' : ''}">${t('fc_q_' + q)}</button>`).join('')}</span>
+    <button class="btn" data-act="exportFc">⤓ ${t('exportX')}</button>`);
+  let h = head;
+  const chips = [];
+  if (RFD.status === 'err') chips.push(`<span class="chip e">${t('fc_rfErr', { e: esc(RFD.err) })}</span>`);
+  else if (RFD.status === 'ok' && !RFD.fcst.length) chips.push(`<span class="chip w">${t('fc_rfEmpty')}</span>`);
+  if (LED.status !== 'ok') chips.push(`<span class="chip e">${t('fc_noLed')} ${LED.status === 'login' || LED.status === 'err' ? `<button class="btn sm pri" data-act="ledLogin">${t('ledLogin')}</button>` : ''}</span>`);
+  if (fc.ck.noCost.length) chips.push(`<span class="chip w">${t('fc_ckCost', { x: fc.ck.noCost.map(k => k.replace('|', ' ') + '%').join(', '), p: (fc.fbRatio * 100).toFixed(1) })}</span>`);
+  if (fc.ck.unit.length) chips.push(`<span class="chip w">${t('fc_ckUnit', { x: fc.ck.unit.map(k => k.replace('|', ' ') + '%').join(', ') })}</span>`);
+  if (fc.ck.noPrice.length) chips.push(`<span class="chip w">${t('fc_ckPrice', { n: fc.ck.noPrice.length, x: [...new Set(fc.ck.noPrice.map(x => x.lk.replace('|', ' ') + '% ' + x.customer))].join(', ') })}</span>`);
+  if (chips.length) h += `<div class="chips">${chips.join('')}</div>`;
+  /* KPIs */
+  const pc = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '–';
+  const yr = cur.slice(0, 4), ny = String(+yr + 1);
+  const sumY = (k, y) => { let s = 0; for (const mo of actMonths) if (mo.startsWith(y) && stA) s += stA[k].m[mo] || 0; for (const mo of fcMonths) if (mo.startsWith(y)) s += stF[k].m[mo] || 0; return r2(s); };
+  const nyN = fcMonths.filter(m => m.startsWith(ny)).length;
+  const tile = (l, v, s, cls = '') => `<div class="card kpi2 ${cls}"><div class="l">${l}</div><div class="v ${v < 0 ? 'neg' : ''}">${money(v)}</div><div class="s">${s}</div></div>`;
+  h += `<div class="kpis">
+    ${tile(t('fc_kRev', { n: S.h }), stF.rev.total, `${monLabel(fcMonths[0])} ~ ${monLabel(fcMonths[fcMonths.length - 1])}`)}
+    ${tile(t('fc_kGp', { n: S.h }), stF.gp.total, `${t('margin')} <b>${pc(stF.gp.total, stF.rev.total)}</b>`)}
+    ${tile(t('fc_kOp', { n: S.h }), stF.op.total, `${t('margin')} <b>${pc(stF.op.total, stF.rev.total)}</b> · ${t('fc_perM')} ${money(stF.op.total / S.h)}`, 'hero')}
+    ${tile(t('fc_kY', { y: yr }), sumY('op', yr), `${t('revenue')} ${money(sumY('rev', yr))} · ${t('margin')} <b>${pc(sumY('op', yr), sumY('rev', yr))}</b><br><span class="muted">${t('fc_yNote', { a: actMonths.length, f: fcMonths.filter(m => m.startsWith(yr)).length })}</span>`)}
+    ${nyN ? tile(t('fc_kY', { y: ny }) + (nyN < 12 ? ` (${nyN}${LANG === 'ko' ? '개월' : 'm'})` : ''), sumY('op', ny), `${t('revenue')} ${money(sumY('rev', ny))} · ${t('margin')} <b>${pc(sumY('op', ny), sumY('rev', ny))}</b>`) : ''}
+  </div>`;
+  h += `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>${t('fc_trend')}</h3><span class="sp"></span>${fcLegend()}</div><div class="card-b"><div class="chart-box" style="height:330px"><canvas id="chFc"></canvas></div></div></div>`;
+  h += `<div class="grid-b"><div class="card"><div class="card-h"><h3>${t('fc_prod')}</h3></div><div class="card-b"><div class="chart-box" style="height:270px"><canvas id="chFcP"></canvas></div></div></div><div class="card"><div class="card-h"><h3>${t('fc_costS')}</h3></div><div class="card-b"><div class="chart-box" style="height:270px"><canvas id="chFcC"></canvas></div></div></div></div>`;
+  /* statement table: actual + forecast columns */
+  const cols = [...actMonths.map(m => ({ m, a: true })), ...fcMonths.map(m => ({ m, a: false }))];
+  const cellv = (k, c, sub) => { const st = c.a ? stA : stF; if (!st) return 0; const row = sub ? sub(st) : st[k]; return row ? (row.m[c.m] || 0) : 0; };
+  const totA = (k, sub) => cols.filter(c => c.a).reduce((s, c) => s + cellv(k, c, sub), 0), totF = (k, sub) => cols.filter(c => !c.a).reduce((s, c) => s + cellv(k, c, sub), 0);
+  const fmt = v => Math.abs(v) < 0.5 ? '<span class="muted">–</span>' : money(v);
+  const tr = (label, k, cls = '', sub) => `<tr class="${cls}"><td>${label}</td>${cols.map(c => { const v = cellv(k, c, sub); return `<td class="num ${c.a ? '' : 'fc'} ${v < 0 ? 'neg' : ''}">${fmt(v)}</td>`; }).join('')}<td class="num tA ${totA(k, sub) < 0 ? 'neg' : ''}"><b>${fmt(totA(k, sub))}</b></td><td class="num tF ${totF(k, sub) < 0 ? 'neg' : ''}"><b>${fmt(totF(k, sub))}</b></td></tr>`;
+  const mr = (k) => `<tr class="ref"><td style="padding-left:24px">${t('margin')}</td>${cols.map(c => { const r = cellv('rev', c); return `<td class="num ${c.a ? '' : 'fc'}">${r ? (cellv(k, c) / r * 100).toFixed(1) + '%' : ''}</td>`; }).join('')}<td class="num tA">${totA('rev') ? (totA(k) / totA('rev') * 100).toFixed(1) + '%' : ''}</td><td class="num tF">${totF('rev') ? (totF(k) / totF('rev') * 100).toFixed(1) + '%' : ''}</td></tr>`;
+  const prods = [...new Set([...(stA ? stA.rev.children : []), ...stF.rev.children].map(c => c.key))];
+  const prodRows = prods.map(key => { const lab = (stF.rev.children.find(c => c.key === key) || stA.rev.children.find(c => c.key === key)).label; return tr(lab, 'rev', 'sub', st => st.rev.children.find(c => c.key === key)); }).join('');
+  const othSub = st => st.oth; const matSub = st => st.mat;
+  h += `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>${t('fc_table')}</h3><span class="muted" style="font-size:12px">${t('fc_tableSub')}</span></div><div class="tbl-wrap"><table class="t pl fct"><thead><tr><th style="min-width:200px"></th>${cols.map(c => `<th class="num ${c.a ? '' : 'fc'}">${monLabel(c.m)}${c.a ? '' : `<div class="fcb">${t('fc_fc')}</div>`}</th>`).join('')}<th class="num tA">${t('fc_actual')} ${t('total')}</th><th class="num tF">${t('fc_fc')} ${t('total')}</th></tr></thead><tbody>
+    ${tr(t('revenue'), 'rev', 'sec')}${prodRows}
+    ${tr(t('cogs'), 'cogs', 'sec')}${tr(t('ledCogs'), 'cogs', 'sub', matSub)}${tr(t('otherCogs'), 'cogs', 'sub', othSub)}
+    ${tr(t('gp'), 'gp', 'tot')}${mr('gp')}
+    ${tr(t('sga'), 'sga', 'sec')}
+    ${tr(t('op'), 'op', 'tot op')}${mr('op')}
+  </tbody></table></div></div>`;
+  /* assumptions */
+  const L = Object.entries(fc.lines).sort((a, b) => b[1].rev - a[1].rev);
+  const srcB = s => s === 'manual' ? `<span class="b a">${t('fc_sMan')}</span>` : s === 'ledger' ? `<span class="b ok">${t('fc_sLed')}</span>` : `<span class="b w">${t('fc_sRatio')}</span>`;
+  h += `<div class="grid-b" style="align-items:start"><div class="card"><div class="card-h"><h3>${t('fc_aCost')}</h3></div><div class="card-b"><div class="muted" style="font-size:12px;margin-bottom:8px">${t('fc_aCostSub')}</div><div class="tbl-wrap"><table class="t"><thead><tr><th>${t('product')}</th><th class="num">${t('fc_kg', { n: S.h })}</th><th class="num">${t('fc_avgPrice')}</th><th class="num">${t('fc_costKg')}</th><th>${t('src')}</th><th class="num">${t('fc_override')}</th><th class="num">${t('margin')}</th></tr></thead><tbody>
+    ${L.map(([k, x]) => `<tr><td><b>${esc(x.code)} ${x.conc}%</b><div class="muted" style="font-size:11px">${esc([...x.customers].join(', '))}</div></td><td class="num">${num(x.kg)}</td><td class="num">$${x.kg ? (x.rev / x.kg).toFixed(3) : '–'}</td><td class="num">$${x.kg ? (x.cost / x.kg).toFixed(4) : '–'}</td><td>${srcB(x.src)}${x.asOf ? `<div class="muted" style="font-size:10.5px">${x.asOf}</div>` : ''}</td><td class="num"><input class="inp fcOv" data-k="${esc(k)}" style="width:90px;text-align:right" placeholder="$/kg" value="${S.cost[k] ?? ''}"></td><td class="num ${x.rev - x.cost < 0 ? 'neg' : ''}">${x.rev ? ((x.rev - x.cost) / x.rev * 100).toFixed(1) + '%' : ''}</td></tr>`).join('') || `<tr><td colspan="7" class="empty">${t('noData')}</td></tr>`}
+  </tbody></table></div></div></div>
+  <div class="card"><div class="card-h"><h3>${t('fc_aOpex')}</h3></div><div class="card-b">
+    <div class="form" style="margin-bottom:12px"><div class="f"><label>${t('fc_n')}</label><input class="inp" type="number" min="1" max="24" id="fcN" value="${S.n}"></div><div class="f"><label>${t('fc_win')}</label><div style="padding-top:6px;font-size:13px">${fc.win.from} ~ ${fc.win.to} · ${t('revenue')} ${money(fc.win.rev)}</div></div></div>
+    <table class="t"><tbody>
+      <tr><td>${t('fc_avgOthL')}</td><td class="num"><b>${money(fc.avg.cogsM)}</b> /${LANG === 'ko' ? '월' : 'mo'}</td></tr>
+      <tr><td>${t('fc_avgSgaL')}</td><td class="num"><b>${money(fc.avg.sgaM)}</b> /${LANG === 'ko' ? '월' : 'mo'}</td></tr>
+      <tr><td>${t('fc_varL')}</td><td class="num"><b>${(fc.avg.varPct * 100).toFixed(2)}%</b> ${t('fc_ofRev')}</td></tr>
+    </tbody></table>
+    <div class="muted" style="font-size:11.5px;margin:8px 0 12px">${t('fc_avgNote')}</div>
+    <h4 style="margin:4px 0 6px;font-size:13px">${t('fc_fixedT')}</h4>
+    <table class="t"><thead><tr><th>${t('label')}</th><th>${t('acct')}</th><th class="num">${t('amount')}</th><th class="num">${t('fc_perMo')}</th></tr></thead><tbody>
+    ${fc.fixed.map(x => `<tr><td>${esc(x.name)}<div class="muted" style="font-size:11px">${esc(x.vendor)} · ${t('fc_from')} ${x.start}</div></td><td><span class="b ${x.cat === 'cogs' ? 'a' : 'n'}">${x.cat === 'cogs' ? t('t_cogs') : t('t_sga')}</span> <span class="muted" style="font-size:11px">${esc(x.code || '–')}</span></td><td class="num">${x.variable ? '≈ ' : ''}${money(x.amount)} <span class="muted" style="font-size:11px">${t('fq_' + x.freq)}</span></td><td class="num"><b>${money(x.perMonth)}</b></td></tr>`).join('') || `<tr><td colspan="4" class="empty">${t('noData')}</td></tr>`}
+    </tbody><tfoot><tr><td colspan="3">${t('total')}</td><td class="num">${money(fc.fixed.reduce((s, x) => s + x.perMonth, 0))}</td></tr></tfoot></table>
+  </div></div></div>`;
+  h += `<details class="card" style="padding:12px 16px"><summary style="cursor:pointer;font-weight:600;font-size:13px">${t('howTitle')}</summary><div style="font-size:12px;color:var(--text-2);line-height:1.8;margin-top:8px">${t('fc_how')}</div></details>`;
+  setTimeout(() => {
+    $$('[data-fch]').forEach(b => b.onclick = async () => { await setMeta('fcH', +b.dataset.fch); render(); });
+    $$('[data-fcq]').forEach(b => b.onclick = async () => { await setMeta('fcQty', b.dataset.fcq); render(); });
+    const n = $('#fcN'); if (n) n.onchange = async () => { await setMeta('fcN', Math.min(24, Math.max(1, +n.value || 6))); render(); };
+    $$('.fcOv').forEach(inp => inp.onchange = async () => { const m = { ...(plMeta('fcCost', {}) || {}) }; const v = inp.value.trim(); if (v === '' || isNaN(+v)) delete m[inp.dataset.k]; else m[inp.dataset.k] = +v; try { await setMeta('fcCost', m); toast(t('saved')); render(); } catch (e) { toast(e.message, true); } });
+    if (!window.Chart) return;
+    CH.fc = fcSeriesChart($('#chFc'), A);
+    const labels = fcMonths.map(monLabel);
+    const prodsF = [...stF.rev.children].sort((a, b) => b.total - a.total);
+    CH.fcP = new Chart($('#chFcP'), { type: 'bar', data: { labels, datasets: prodsF.map((p, i) => barDs(p.label, fcMonths.map(m => r2(p.m[m] || 0)), PAL[i] || '#9ca3af', { stack: 's', borderWidth: { top: 2, bottom: 0, left: 0, right: 0 } })) },
+      options: chartBase({ scales: { x: { stacked: true, grid: { display: false }, ticks: { color: C_TXT, font: { size: 11 } } }, y: { stacked: true, grid: { color: C_GRID }, border: { display: false }, ticks: { color: C_TXT, font: { size: 11 }, callback: v => kfmt(v) } } } }) });
+    const rowM = (key) => fcMonths.map(m => r2((stF.oth.children.find(c => c.key === key)?.m[m]) || (stF.sga.children.find(c => c.key === key)?.m[m]) || 0));
+    const cs = [[t('ledCogs'), fcMonths.map(m => r2(stF.mat.m[m] || 0)), PAL[1]], [t('fc_fixedC'), rowM('cogs.o.fix'), PAL[4]], [t('fc_avgC'), rowM('cogs.o.avg'), '#f6b8cf'], [t('fc_fixedS'), rowM('sga.fix'), PAL[0]], [t('fc_avgS'), rowM('sga.avg'), '#84b9f3'], [t('fc_varS'), rowM('sga.var'), PAL[3]]].filter(x => x[1].some(v => v));
+    CH.fcC = new Chart($('#chFcC'), { type: 'bar', data: { labels, datasets: cs.map(([l, d, c]) => barDs(l, d, c, { stack: 's', borderWidth: { top: 2, bottom: 0, left: 0, right: 0 } })) },
+      options: chartBase({ scales: { x: { stacked: true, grid: { display: false }, ticks: { color: C_TXT, font: { size: 11 } } }, y: { stacked: true, grid: { color: C_GRID }, border: { display: false }, ticks: { color: C_TXT, font: { size: 11 }, callback: v => kfmt(v) } } } }) });
+  });
+  return h;
+}
+ACT.exportFc = () => {
+  if (!FCL) return; const { fc, stF, stA, actMonths, fcMonths } = FCL;
+  const cols = [...actMonths.map(m => ({ m, a: true })), ...fcMonths.map(m => ({ m, a: false }))];
+  const v = (row, c) => (row && row.m[c.m]) || 0;
+  const aoa = [[`JNFAM P&L — ${t('fc_actual')} + ${t('fc_fc')}`], [], ['', ...cols.map(c => monLabel(c.m) + (c.a ? '' : ' (F)'))]];
+  const put = (label, get) => aoa.push([label, ...cols.map(c => r2(v(get(c.a ? stA : stF), c)))]);
+  put(t('revenue'), s => s && s.rev); [...new Set([...(stA ? stA.rev.children : []), ...stF.rev.children].map(x => x.key))].forEach(k => put('   ' + k.slice(4), s => s && s.rev.children.find(x => x.key === k)));
+  put(t('cogs'), s => s && s.cogs); put('   ' + t('ledCogs'), s => s && s.mat); put('   ' + t('otherCogs'), s => s && s.oth);
+  put(t('gp'), s => s && s.gp); put(t('sga'), s => s && s.sga); put(t('op'), s => s && s.op);
+  const ws = XLSX.utils.aoa_to_sheet(aoa); for (const k in ws) if (k[0] !== '!' && ws[k].t === 'n') ws[k].z = '#,##0;[Red]-#,##0'; ws['!cols'] = [{ wch: 34 }, ...cols.map(() => ({ wch: 12 }))];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Forecast');
+  const as = [[t('product'), 'kg', t('sales'), t('fc_costKg'), t('src')], ...Object.values(fc.lines).map(x => [`${x.code} ${x.conc}%`, r2(x.kg), r2(x.rev), x.kg ? +(x.cost / x.kg).toFixed(4) : 0, x.src]), [], [t('fc_fixedT')], ...fc.fixed.map(x => [x.name, x.vendor, x.code, x.amount, x.freq, r2(x.perMonth)]), [], [t('otherCogs') + ' avg/mo', r2(fc.avg.cogsM)], [t('sga') + ' avg/mo', r2(fc.avg.sgaM)], [t('fc_varL'), +(fc.avg.varPct * 100).toFixed(3)]];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(as), 'Assumptions');
+  const det = [['Line', 'Month', 'Source', 'Party', 'No', 'Memo', 'Amount']]; for (const row of fc.rows.values()) for (const x of row.items) det.push([row.label, x.date.slice(0, 7), x.src, x.party, x.no, x.memo, x.amount]);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(det), 'Detail');
+  XLSX.writeFile(wb, `JNFAM_PL_Forecast_${fcMonths[0]}_${fcMonths[fcMonths.length - 1]}.xlsx`);
+};
+
+/* ---------- P&L ---------- */
 function vPL() {
   const r = periodRange(); const res = computePL(r.from, r.to); const st = statement(res); LAST = { r, res, st };
   const months = monthKeys(r.from, res.to);
@@ -636,7 +1067,7 @@ function vPL() {
     const open = UI.open[row.key] ?? (cls === 'sec');
     const tw = kids ? `<span class="tw">${open ? '▾' : '▸'}</span>` : (depth ? '' : '<span class="tw"></span>');
     const act = kids ? `data-act="tog" data-k="${esc(row.key)}"` : row.items && row.items.length ? `data-act="drill" data-k="${esc(row.key)}"` : '';
-    let h = `<tr class="${cls} ${depth ? 'sub' : ''} ${act ? 'click' : ''}" ${act}><td>${tw}${esc(row.label)}${opt.badge || ''}</td>${cols.map(c => cell(val(row, c), cls === 'tot')).join('')}${showTot ? cell(row.total, true) : ''}${pctCell(row.total)}</tr>`;
+    let h = `<tr class="${cls} ${depth ? 'sub' : ''} ${act ? 'click' : ''}" ${act}><td>${tw}${esc(row.label)}${opt.badge || ''}</td>${cols.map(c => cell(val(row, c), /tot/.test(cls))).join('')}${showTot ? cell(row.total, true) : ''}${pctCell(row.total)}</tr>`;
     if (kids && open) h += row.children.map(c => c.children && c.children.length ? line(c, 'grp', 0) : line(c, '', 1)).join('');
     return h;
   };
@@ -644,7 +1075,7 @@ function vPL() {
   const head = `<tr><th style="min-width:260px"></th>${cols.map(c => `<th class="num">${colLabel(c)}</th>`).join('')}${showTot ? `<th class="num">${t('total')}</th>` : ''}<th class="num">${t('share')}</th></tr>`;
   const n = cols.length + (showTot ? 1 : 0) + 2;
   const blank = `<tr><td colspan="${n}" style="border:0;height:6px;background:var(--bg)"></td></tr>`;
-  let body = line(st.rev, 'sec') + line(st.cogs, 'sec') + line(st.gp, 'tot') + margin(st.gp) + line(st.sga, 'sec') + line(st.op, 'tot') + margin(st.op);
+  let body = line(st.rev, 'sec') + line(st.cogs, 'sec') + line(st.gp, 'tot') + margin(st.gp) + line(st.sga, 'sec') + line(st.op, 'tot op') + margin(st.op);
   if (st.nonop.total || st.nonop.children.length) body += blank + line(st.nonop, 'sec');
   if (res.basis === 'kg') body += blank + `<tr class="sec"><td colspan="${n}">${t('ref')}</td></tr>` + [st.ref.matA, st.mat, st.ref.matD, st.ref.frtA, st.frt, st.ref.frtD].map((x, k) => line({ ...x, label: k === 1 ? t('matCost') : k === 4 ? t('frtCost') : x.label, children: null }, 'ref', 1)).join('');
   if (st.excl.total) body += line(st.excl, 'ref');
@@ -922,9 +1353,9 @@ function cloudBoot() {
 }
 
 /* ---------- router ---------- */
-const NAV = [['pl', '◧'], ['costs', '$'], ['kg', '⚖'], ['adj', '±'], ['settings', '⚙']];
+const NAV = [['dash', '▦'], ['pl', '◧'], ['fcst', '↗'], ['costs', '$'], ['kg', '⚖'], ['adj', '±'], ['settings', '⚙']];
 function renderNav() {
-  const cur = (location.hash.slice(1) || 'pl');
+  const cur = (location.hash.slice(1) || 'dash');
   let kgMiss = 0, rateMiss = 0; try { if (LAST) { kgMiss = LAST.res.ck.kg.length; rateMiss = LAST.res.ck.rate.length; } } catch { }
   $('#navlinks').innerHTML = NAV.filter(([k]) => plMeta('cogsBasis', 'ledger') === 'kg' || !['costs', 'kg'].includes(k)).map(([k, ic]) => `<a href="#${k}" class="${cur === k ? 'on' : ''}"><span class="ico">${ic}</span><span class="t">${t(k)}</span>${k === 'kg' && kgMiss ? `<span class="cnt">${kgMiss}</span>` : ''}${k === 'costs' && rateMiss ? `<span class="cnt">${rateMiss}</span>` : ''}</a>`).join('');
   $$('.lang-toggle button').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
@@ -936,10 +1367,10 @@ function renderNav() {
 function render() {
   Object.values(CH).forEach(c => c && c.destroy && c.destroy()); CH = {};
   if (!AUTH.ok) return;
-  const view = (location.hash.slice(1) || 'pl');
-  const fn = { pl: vPL, costs: vCosts, kg: vKg, adj: vAdj, settings: vSettings }[view] || vPL;
+  const view = (location.hash.slice(1) || 'dash');
+  const fn = { dash: vDash, fcst: vFcst, pl: vPL, costs: vCosts, kg: vKg, adj: vAdj, settings: vSettings }[view] || vDash;
   $('#view').innerHTML = fn();
-  if (view !== 'pl' && !LAST) { try { const r = periodRange(); LAST = { r, res: computePL(r.from, r.to), st: null }; } catch { } }
+  if (!['pl', 'dash', 'fcst'].includes(view) && !LAST) { try { const r = periodRange(); LAST = { r, res: computePL(r.from, r.to), st: null }; } catch { } }
   renderNav();
 }
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || !ACT[el.dataset.act]) return; e.preventDefault(); ACT[el.dataset.act](el, e); });
