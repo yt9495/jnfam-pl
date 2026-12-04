@@ -1,0 +1,842 @@
+<!doctype html>
+<!-- © 2025–2026 Young Tai Kang. All rights reserved. Unauthorized use, copying, modification, or distribution without the written permission of Young Tai Kang is prohibited. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JNFAM P&L (영업이익)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+/* ===================== 배포 설정 / Deployment settings =====================
+   Reads AP (collections without prefix) and AR (prefix "ar_") from the shared Firebase project.
+   This app writes only its own collections (prefix "pl_"). Firebase only — data updates live. */
+window.PL_CONFIG = {
+  firebase: {
+    apiKey: "AIzaSyA9rk_MsTf2uptvTdCkeT6VXpfsi4h0XxA",
+    authDomain: "hwq-demand.firebaseapp.com",
+    projectId: "hwq-demand",
+    storageBucket: "hwq-demand.firebasestorage.app",
+    messagingSenderId: "228979453814",
+    appId: "1:228979453814:web:7e879de14688abe3755457"
+  },
+  msTenant: "9e2f9e87-0f8e-4b71-87d4-c0b36430e0a6",   // JNFAM (jnfam.onmicrosoft.com)
+  allowedEmails: ["ytkang@jnfam.onmicrosoft.com"],     // only these accounts can open this app
+  apPrefix: "", arPrefix: "ar_", plPrefix: "pl_"
+};
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f6f7f9; --surface:#fff; --surface-2:#f9fafb; --line:#e5e7eb; --line-2:#eef0f3;
+  --text:#111827; --text-2:#4b5563; --muted:#9ca3af;
+  --accent:#5b4bc4; --accent-d:#463a9e; --accent-l:#eeecfb;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#14a39a;
+  --good:#15803d; --good-l:#e7f6ec; --warn:#b45309; --warn-l:#fef3e2; --bad:#c53030; --bad-l:#fdecec;
+  --r:10px; --shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.45 Inter,"Noto Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{display:flex;min-height:100vh}
+.nav{width:220px;flex:none;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{display:flex;gap:10px;align-items:center;padding:18px 18px 14px}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.brand-t{font-weight:700;letter-spacing:.02em}.brand-s{font-size:12px;color:var(--text-2)}
+#navlinks{display:flex;flex-direction:column;padding:6px 10px;gap:2px;flex:1}
+#navlinks a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--text-2);text-decoration:none;font-weight:500}
+#navlinks a:hover{background:var(--surface-2);color:var(--text)}
+#navlinks a.on{background:var(--accent-l);color:var(--accent-d)}
+#navlinks a .ico{width:18px;text-align:center}
+#navlinks a .cnt{margin-left:auto;background:var(--bad-l);color:var(--bad);font-size:11px;border-radius:10px;padding:0 7px;font-weight:600}
+.nav-foot{padding:12px 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--text-2)}
+.lang-top{padding:0 14px 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.lang-toggle{display:flex;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:2px}
+.lang-toggle button{flex:1;border:0;background:none;padding:5px;border-radius:6px;cursor:pointer;font-size:12px;color:var(--text-2)}
+.lang-toggle button.on{background:#fff;color:var(--text);box-shadow:var(--shadow);font-weight:600}
+main{flex:1;min-width:0;padding:22px 28px 60px}
+.page-h{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.page-h h1{font-size:20px;margin:0;font-weight:700}
+.page-h .sub{color:var(--text-2);font-size:13px}
+.sp{flex:1}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;gap:8px;padding:14px 16px 0}
+.card-h h3{margin:0;font-size:14px;font-weight:600}
+.card-b{padding:14px 16px 16px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{padding:14px 16px}
+.kpi .l{font-size:12px;color:var(--text-2);font-weight:500}
+.kpi .v{font-size:22px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--muted);margin-top:2px}
+.kpi.bad .v{color:var(--bad)}.kpi.good .v{color:var(--good)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media (max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.row2{grid-template-columns:1fr}}
+@media (max-width:900px){.nav{width:64px}.brand div:last-child,#navlinks a span.t,.nav-foot{display:none}.lang-toggle{flex-direction:column}}
+.tbl-wrap{overflow:auto;max-width:100%}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th{position:sticky;top:0;background:var(--surface-2);text-align:left;font-weight:600;color:var(--text-2);font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+table.t td{padding:7px 10px;border-bottom:1px solid var(--line-2);white-space:nowrap;vertical-align:middle}
+table.t tr:hover td{background:#fafbfc}
+table.t .num{text-align:right;font-variant-numeric:tabular-nums}
+table.t td.wrap{max-width:300px;overflow:hidden;text-overflow:ellipsis}
+table.t tfoot td{font-weight:700;background:var(--surface-2)}
+.pl td:first-child{position:sticky;left:0;background:inherit;z-index:0}
+.pl tr{background:#fff}
+.pl tr.sec td{font-weight:700;background:#f3f4f8}
+.pl tr.grp td{font-weight:600}
+.pl tr.sub td:first-child{padding-left:30px;color:var(--text-2)}
+.pl tr.tot td{font-weight:700;background:var(--accent-l);color:var(--accent-d);border-top:1px solid #d9d4f5}
+.pl tr.ref td{color:var(--text-2);font-size:12px}
+.pl tr.click{cursor:pointer}
+.pl tr.click:hover td{background:#f5f4fd}
+.pl .neg{color:var(--bad)}
+.pl .tw{display:inline-block;width:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+.b{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.b.ok{background:var(--good-l);color:var(--good)}.b.w{background:var(--warn-l);color:var(--warn)}.b.e{background:var(--bad-l);color:var(--bad)}.b.n{background:#f3f4f6;color:#374151}.b.a{background:var(--accent-l);color:var(--accent-d)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;padding:7px 13px;border-radius:8px;cursor:pointer;font-weight:500;font-size:13px;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.btn.pri:hover{background:var(--accent-d)}
+.btn.danger{color:var(--bad);border-color:#f3c4c4}
+.btn.sm{padding:4px 9px;font-size:12px}.btn.ghost{border-color:transparent;background:none}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.inp{border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:#fff;min-width:0}
+.inp:focus{outline:2px solid var(--accent-l);border-color:var(--accent)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-2);cursor:pointer}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.seg button{border:0;background:none;padding:6px 11px;cursor:pointer;font-size:12px;color:var(--text-2)}
+.seg button.on{background:var(--accent);color:#fff}
+.warnbox{background:var(--warn-l);color:var(--warn);border-radius:8px;padding:9px 12px;font-size:12px;margin-bottom:10px}
+.errbox{background:var(--bad-l);color:var(--bad);border-radius:8px;padding:9px 12px;font-size:12px;margin-bottom:10px}
+.okbox{background:var(--good-l);color:var(--good);border-radius:8px;padding:9px 12px;font-size:12px;margin-bottom:10px}
+.infobox{background:var(--accent-l);color:var(--accent-d);border-radius:8px;padding:10px 12px;font-size:12px;margin-bottom:12px;line-height:1.6}
+.checks{display:flex;flex-direction:column;gap:6px}
+.checks a{color:inherit;text-decoration:none}
+.checks .it{display:flex;gap:8px;align-items:center;font-size:13px;padding:6px 10px;border-radius:8px;background:var(--surface-2);cursor:pointer}
+.checks .it:hover{background:var(--accent-l)}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.form .f{display:flex;flex-direction:column;gap:5px}
+.form .f.full{grid-column:1/-1}
+.form label{font-size:12px;color:var(--text-2);font-weight:500}
+.form .inp{width:100%}
+.hint{font-size:11px;color:var(--muted)}
+.mbg{position:fixed;inset:0;background:rgba(17,24,39,.35);display:flex;align-items:flex-start;justify-content:center;padding:50px 16px;z-index:50;overflow:auto}
+.modal{background:#fff;border-radius:12px;width:100%;max-width:640px;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.modal.wide{max-width:1000px}
+.modal-h{display:flex;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal-h h3{margin:0;font-size:16px}
+.modal-h .x{margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:var(--muted)}
+.modal-b{padding:18px 20px}
+.modal-f{display:flex;gap:8px;padding:14px 20px;border-top:1px solid var(--line);background:var(--surface-2);border-radius:0 0 12px 12px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:99}
+#toast div{background:#111827;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px}
+#toast div.err{background:var(--bad)}
+.empty{padding:36px;text-align:center;color:var(--muted)}
+.spin{width:12px;height:12px;border:2px solid #cbd5e1;border-top-color:var(--accent);border-radius:50%;display:inline-block;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.chart-box{position:relative;height:260px}
+#gate{position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
+.gate-card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(16,24,40,.08);padding:34px 30px;max-width:440px;width:100%;text-align:center}
+.gate-card h2{margin:0 0 8px;font-size:19px}
+.gate-card p{color:var(--text-2);font-size:13px;margin:0 0 20px}
+.copy{font-size:10px;color:var(--muted);line-height:1.4}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside class="nav">
+    <div class="brand"><div class="logo">P&amp;L</div><div><div class="brand-t">JNFAM</div><div class="brand-s" id="brandSub">영업이익</div></div></div>
+    <div class="lang-top"><div class="lang-toggle"><button data-lang="ko">한국어</button><button data-lang="en">English</button></div></div>
+    <nav id="navlinks"></nav>
+    <div class="nav-foot"><div id="who"></div><div id="dataInfo"></div><div class="copy">© 2025–2026 Young Tai Kang.<br>All rights reserved.</div></div>
+  </aside>
+  <main id="view"></main>
+</div>
+<div id="modal-root"></div>
+<div id="toast"></div>
+<script>
+'use strict';
+/* =====================================================================
+   JNFAM P&L — operating profit from AP (costs) + AR (sales)
+   Revenue      = AR sales amount (before 50% advance deduction), other receivables excluded
+   Material COGS= AR sold kg × material $/kg (entered per period)
+   Freight COGS = AR sold kg × freight·duty $/kg (entered per period, reference from recent AP actuals)
+   Other COGS   = AP 500s (vendors marked material / inbound freight are replaced by the two lines above)
+   SG&A         = AP 800s + unassigned + AP payment fees
+   Assets, loans → excluded. Manual adjustments (depreciation etc.) per month.
+   ===================================================================== */
+const CFG = window.PL_CONFIG || {};
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const r2 = n => Math.round((+n || 0) * 100) / 100;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayStr = () => ymd(new Date());
+const toDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const monthEnd = (y, m) => ymd(new Date(y, m, 0));
+const minD = (a, b) => (a < b ? a : b);
+const money = (n, dec = 0) => { n = +n || 0; const s = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); return (n < 0 ? '-$' : '$') + s; };
+const num = (n, dec = 0) => (+n || 0).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const normKey = s => String(s || '').toLowerCase().replace(/[^a-z0-9가-힣]+/g, '');
+function toast(msg, err) { const d = document.createElement('div'); d.textContent = msg; if (err) d.className = 'err'; $('#toast').appendChild(d); setTimeout(() => d.remove(), err ? 5000 : 2600); }
+
+/* ---------- i18n ---------- */
+const L = {
+  pl: ['P&L', '손익'], costs: ['Unit costs', '물질·운송 단가'], kg: ['Sold quantity (kg)', '판매 수량 (kg)'], adj: ['Adjustments', '수동 조정'], settings: ['Settings', '설정'],
+  brandSub: ['Operating profit', '영업이익'], period: ['Period', '기간'], cols: ['Columns', '열'], c_month: ['Monthly', '월별'], c_quarter: ['Quarterly', '분기별'], c_total: ['Total only', '합계만'],
+  per_thisMonth: ['This month', '이번 달'], per_lastMonth: ['Last month', '지난 달'], per_month: ['Pick a month', '월 선택'], per_thisQ: ['This quarter', '이번 분기'], per_lastQ: ['Last quarter', '지난 분기'],
+  per_ytd: ['Year to date', '올해 누계'], per_lastYear: ['Last year', '작년'], per_custom: ['Custom range', '직접 지정'],
+  revenue: ['Revenue', '매출'], cogs: ['Cost of goods sold', '매출원가'], gp: ['Gross profit', '매출총이익'], sga: ['SG&A', '판관비'], op: ['Operating profit', '영업이익'],
+  matCost: ['Material cost (kg × unit cost)', '물질 원가 (kg × 단가)'], frtCost: ['Freight · duty (kg × unit cost)', '운송·관세 (kg × 단가)'], dutyRefund: ['Duty refund', '관세 환급'],
+  otherCogs: ['Other production costs (AP 500s)', '기타 제조원가 (AP 500번대)'], adjRow: ['Manual adjustments', '수동 조정'], unassigned: ['Unassigned account', '계정 미지정'], apFees: ['Payment fees (AP)', '지급 수수료 (AP)'],
+  nonOp: ['Non-operating (not in operating profit)', '영업외 (영업이익 미포함)'], ref: ['Reference — actual AP vs applied cost', '참고 — 실제 AP vs 적용 원가'],
+  matActual: ['Material purchases (AP actual)', '물질 매입 (AP 실제)'], frtActual: ['Freight · duty (AP actual)', '운송·관세 (AP 실제)'],
+  matDiff: ['Purchases − applied (≈ inventory change)', '매입 − 적용 (≈ 재고 증감)'], frtDiff: ['Actual − applied (cost variance)', '실제 − 적용 (원가 차이)'],
+  excluded: ['Excluded (assets, loans)', '제외 (자산·차입금)'], margin: ['Margin', '이익률'], total: ['Total', '합계'], share: ['% of sales', '매출 대비'],
+  checks: ['Checks', '확인 필요'], ck_kg: ['{n} chemical sales without kg ({x})', 'kg 없는 화학물질 매출 {n}건 ({x})'], ck_rate: ['{n} sales with no unit cost for the date ({x})', '단가 미입력 기간 매출 {n}건 ({x})'],
+  ck_unassigned: ['AP invoices without an account: {x}', '계정 미지정 AP 인보이스: {x}'], ck_var: ['{n} variable recurring charges still estimated ({x})', '변동 정기지출 미확정(예상액) {n}건 ({x})'],
+  ck_future: ['Period end is after today — charges dated after today are left out', '기간 종료일이 오늘 이후 — 오늘 이후 날짜 건은 제외'], ck_none: ['No open checks', '확인할 항목 없음'],
+  ck_noRole: ['Check vendor roles in Settings (material / inbound freight)', '설정에서 업체 역할(물질 매입·입고 운송) 확인'],
+  exportX: ['Export Excel', '엑셀 내보내기'], refresh: ['Reload data', '데이터 새로고침'], loadedAt: ['Live · last update {t}', '실시간 연동 · 최근 갱신 {t}'],
+  product: ['Material', '품목'], from: ['Effective from', '적용 시작일'], until: ['Until', '적용 종료'], matPrice: ['Material $/kg', '물질 단가 $/kg'], frtPrice: ['Freight·duty $/kg', '운송·관세 $/kg'], landed: ['Total $/kg', '합계 $/kg'],
+  memo: ['Memo', '메모'], add: ['Add', '추가'], save: ['Save', '저장'], cancel: ['Cancel', '취소'], del: ['Delete', '삭제'], edit: ['Edit', '수정'], close: ['Close', '닫기'],
+  costsSub: ['Material cost = raw material purchase price from JNF only. Freight·duty = ocean freight, inland to plant, duty, customs, demurrage.', '물질 단가 = JNF 원재료 매입가만. 운송·관세 = 해상운임·항구→회사 내륙운송·관세·통관비·체선료.'],
+  costsTip: ['Tip: when a price changes, set the start date to the day stock bought at the new price is first sold.', '팁: 단가가 바뀌면 시작일을 "새 단가로 산 물량이 처음 팔리는 날"로 넣으면 재고 이월 오차가 줄어듭니다.'],
+  refTitle: ['Reference from recent AP actuals (last {n} full months: {f} ~ {t})', '최근 AP 실적 참고값 (최근 {n}개월: {f} ~ {t})'],
+  refFrt: ['Freight·duty AP ÷ chemical kg sold', '운송·관세 AP ÷ 화학물질 판매 kg'], refMat: ['Material purchases AP ÷ chemical kg sold (mixed)', '물질 매입 AP ÷ 화학물질 판매 kg (혼합)'],
+  refNote: ['Reference only — sold kg is used as a stand-in for received kg, so months with stock build-up or draw-down shift it.', '참고값입니다 — 입고 kg 대신 판매 kg으로 나눈 값이라 재고를 쌓거나 줄인 기간에는 차이가 납니다.'],
+  refApplied: ['Applied with current unit costs', '현재 단가로 적용 시'], refActual: ['AP actual', 'AP 실제'],
+  noRate: ['No unit cost', '단가 없음'], overlap: ['Same start date twice', '같은 시작일 중복'], current: ['current', '현재'],
+  kgSub: ['kg is read from issued invoice lines or the memo (e.g. "HF 18,570 Kg"). Enter it where it is missing.', '발행 인보이스 품목 라인이나 메모(예: "HF 18,570 Kg")에서 kg을 읽습니다. 없는 건은 직접 입력하세요.'],
+  onlyMissing: ['Only missing kg', 'kg 없는 건만'], invDate: ['Invoice date', '인보이스 일자'], customer: ['Customer', '고객'], invNo: ['Invoice No.', '인보이스 번호'], sales: ['Sales', '매출'],
+  src: ['Source', '출처'], src_issue: ['Issued lines', '발행 라인'], src_memo: ['Memo', '메모'], src_manual: ['Manual', '직접 입력'], src_none: ['Missing', '없음'],
+  kgInput: ['kg (manual)', 'kg (직접 입력)'], clearManual: ['Use detected', '자동 인식으로'], perKg: ['$/kg', '$/kg'],
+  adjSub: ['Costs that are not in AP, e.g. depreciation, employer payroll tax, accruals. Positive = cost, negative = income/reversal.', 'AP에 없는 비용 — 감가상각, 회사 부담 Payroll tax, 미지급 비용 등. 양수 = 비용, 음수 = 수익·환입.'],
+  month: ['Month', '월'], type: ['Type', '구분'], label: ['Item', '항목'], amount: ['Amount', '금액'], repeat: ['Repeat (months)', '반복 (개월)'],
+  t_cogs: ['COGS', '매출원가'], t_sga: ['SG&A', '판관비'], t_other: ['Non-operating', '영업외'],
+  setSub: ['How each AP vendor is treated in the P&L. "Material" and "Inbound freight" invoices are not expensed directly — they are replaced by kg × unit cost.', 'AP 업체별 손익 처리 방식. "물질 매입"·"입고 운송·관세" 인보이스는 비용으로 바로 넣지 않고 kg × 단가로 대체합니다.'],
+  role: ['P&L role', '손익 처리'], role_auto: ['Auto', '자동'], role_material: ['Material purchase', '물질 매입'], role_freight: ['Inbound freight·duty', '입고 운송·관세'], role_expense: ['Expense (by account)', '비용 (계정과목별)'], role_exclude: ['Exclude', '제외'],
+  autoIs: ['auto: {r}', '자동: {r}'], vendor: ['Vendor', '업체'], group: ['Group', '구분'], acct: ['Default account', '기본 계정'], apInPeriod: ['AP in YTD', '올해 AP'],
+  dutyMode: ['Duty refund (AR other receivables)', '관세 환급 (AR 기타 미수금)'], duty_cogs: ['Reduce COGS', '매출원가 차감'], duty_other: ['Non-operating income', '영업외 수익'],
+  refMonths: ['Reference window (months)', '참고값 계산 기간 (개월)'], saved: ['Saved', '저장되었습니다'], deleted: ['Deleted', '삭제됨'], confirmDel: ['Delete this item?', '삭제할까요?'],
+  detail: ['Details', '상세'], date: ['Date', '일자'], party: ['Customer / vendor', '거래처'], no: ['No.', '번호'], noData: ['No data', '데이터 없음'],
+  gateTitle: ['JNFAM P&L', 'JNFAM 영업이익(P&L)'], gateSub: ['Sign in with your company Microsoft account. Restricted access.', '회사 Microsoft 계정으로 로그인하세요. 허용된 계정만 사용할 수 있습니다.'],
+  signIn: ['Sign in with Microsoft 365', 'Microsoft 365 계정으로 로그인'], signOut: ['Sign out', '로그아웃'], loading: ['Loading…', '불러오는 중…'],
+  denied: ['No access', '권한 없음'], deniedSub: ['This account is not allowed to use this app.', '이 계정은 이 앱을 사용할 수 없습니다.'],
+  localTitle: ['Local mode — load backups', '로컬 모드 — 백업 불러오기'], localSub: ['Load the backup JSON from AP Manager and AR Manager (Settings › Backup).', 'AP Manager·AR Manager의 백업 JSON(설정 › 백업)을 불러오세요.'],
+  apBackup: ['AP backup (JSON)', 'AP 백업 (JSON)'], arBackup: ['AR backup (JSON)', 'AR 백업 (JSON)'], loaded: ['Loaded', '불러옴'], notLoaded: ['Not loaded', '없음'],
+  howTitle: ['How it is calculated', '계산 방식'], qtrLbl: ['Q{q} {y}', '{y} {q}분기'],
+  matTotal: ['Material + freight (applied)', '물질+운송 (적용)'], kgSold: ['kg sold', '판매 kg'],
+};
+let LANG = localStorage.getItem('pl.lang') === 'en' ? 'en' : 'ko';
+const t = (k, v) => { let s = (L[k] || [k, k])[LANG === 'ko' ? 1 : 0]; if (v) for (const x in v) s = s.split('{' + x + '}').join(v[x]); return s; };
+const Pref = { get(k, d) { try { const v = localStorage.getItem('pl.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('pl.' + k, JSON.stringify(v)); } catch { } } };
+
+/* ---------- products / accounts ---------- */
+const CHEM = ['HF', 'HCl', 'HNO3', 'H2SO4', 'KOH'];
+const PRODUCTS = ['HF', 'HCl', 'HNO3', 'H2SO4', 'KOH', 'ICP-MS', 'IBC', 'Trucking', 'Parts & service', 'Duty refund', 'Other'];
+const PRODUCT_KO = { 'Parts & service': '부품·서비스', 'Duty refund': '관세 환급', Other: '기타', Trucking: '운송비' };
+const prodLabel = p => p ? (LANG === 'ko' ? (PRODUCT_KO[p] || p) : p) : (LANG === 'ko' ? '품목 미지정' : 'Unassigned');
+function productOf(s) {   // same rules as AR Manager
+  s = String(s || '');
+  if (/icp/i.test(s)) return 'ICP-MS';
+  if (/hno3/i.test(s)) return 'HNO3';
+  if (/h2so4|sulfuric/i.test(s)) return 'H2SO4';
+  if (/\bhcl\b|hcl\b|hydrochloric/i.test(s)) return 'HCl';
+  if (/\bhf\b|hf\b|hydrofluoric/i.test(s)) return 'HF';
+  if (/koh|potassium hydroxide/i.test(s)) return 'KOH';
+  if (/duty|refund|interest|entry/i.test(s)) return 'Duty refund';
+  if (/truck/i.test(s)) return 'Trucking';
+  if (/ibc|tote/i.test(s)) return 'IBC';
+  if (/diptube|dispense|connector|coupler|cap|wrench|handling|fee|service|part/i.test(s)) return 'Parts & service';
+  return '';
+}
+const accCategory = code => { const c = +code; return c >= 500 && c < 600 ? 'cogs' : c >= 800 && c < 900 ? 'sga' : 'asset'; };
+
+/* ---------- data ---------- */
+const D = { ap: { vendors: [], invoices: [], payments: [], accounts: [], recurring: [] }, ar: { vendors: [], invoices: [], payments: [] }, loadedAt: '' };
+const PL = { costs: [], kg: [], adj: [], meta: [] };
+const PL_COLS = Object.keys(PL);
+const apV = new Map(), arV = new Map(), accMap = new Map();
+function indexData() {
+  apV.clear(); D.ap.vendors.forEach(v => apV.set(v.id, v));
+  arV.clear(); D.ar.vendors.forEach(v => arV.set(v.id, v));
+  accMap.clear(); D.ap.accounts.forEach(a => accMap.set(String(a.code), a));
+}
+const plMeta = (k, d) => { const m = PL.meta.find(x => x.id === k); return m ? m.value : d; };
+const accLabel = code => { if (!code) return t('unassigned'); const a = accMap.get(String(code)); return a ? `${a.code} ${LANG === 'ko' ? (a.nameKo || a.nameEn) : (a.nameEn || a.nameKo)}` : String(code); };
+
+const AUTH = { email: '', name: '', ok: false };
+const stamp = d => ({ ...d, updatedAt: new Date().toISOString(), updatedBy: AUTH.name || AUTH.email });
+const fdb = () => firebase.firestore();
+const plCol = c => (CFG.plPrefix ?? 'pl_') + c;
+const Store = {
+  async put(col, doc) {
+    if (!doc.id) doc.id = uid(); doc = JSON.parse(JSON.stringify(stamp(doc)));
+    await fdb().collection(plCol(col)).doc(String(doc.id)).set(doc);
+    const i = PL[col].findIndex(x => x.id === doc.id); if (i >= 0) PL[col][i] = doc; else PL[col].push(doc);
+    return doc;
+  },
+  async del(col, id) { await fdb().collection(plCol(col)).doc(String(id)).delete(); PL[col] = PL[col].filter(x => x.id !== id); },
+};
+const setMeta = (k, v) => Store.put('meta', { id: k, value: v });
+
+/* live listeners: AP, AR (read only) and pl_ (this app) — the screen refreshes when any of them changes */
+const SUBS = [];
+function subscribeAll() {
+  SUBS.splice(0).forEach(u => u());
+  const ap = CFG.apPrefix ?? '', ar = CFG.arPrefix ?? 'ar_';
+  const map = [
+    ...['vendors', 'invoices', 'payments', 'accounts', 'recurring'].map(c => [ap + c, x => D.ap[c] = x, c !== 'recurring']),
+    ...['vendors', 'invoices', 'payments'].map(c => [ar + c, x => D.ar[c] = x, true]),
+    ...PL_COLS.map(c => [plCol(c), x => PL[c] = x, false]),
+  ];
+  return Promise.all(map.map(([name, setter, required]) => new Promise((res, rej) => {
+    let first = true;
+    SUBS.push(fdb().collection(name).onSnapshot(snap => {
+      setter(snap.docs.map(d => d.data())); { const n = new Date(); D.loadedAt = `${ymd(n)}T${pad(n.getHours())}:${pad(n.getMinutes())}`; } indexData();
+      if (first) { first = false; res(); } else scheduleRender();
+    }, err => {
+      console.warn(name, err);
+      if (!required) { setter([]); if (name.startsWith(plCol(''))) PL._err = err.message; if (first) { first = false; res(); } return; }
+      if (first) { first = false; rej(new Error(`${name}: ${err.message}`)); } else toast(err.message, true);
+    }));
+  })));
+}
+let _rt = null;
+function scheduleRender() {
+  clearTimeout(_rt);
+  _rt = setTimeout(() => {
+    const a = document.activeElement;   // don't re-render while someone is typing; do it when they leave the field
+    if (a && $('#view').contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) { a.addEventListener('blur', () => scheduleRender(), { once: true }); return; }
+    if ($('#modal-root').children.length) return;   // keep open dialogs; next change or navigation redraws
+    render();
+  }, 400);
+}
+
+/* ---------- AR: sales lines and kg ---------- */
+const salesOf = i => (i.salesAmount != null && i.salesAmount !== '' ? +i.salesAmount : +i.amount || 0);
+const invLines = i => (i.lines && i.lines.length) ? i.lines : [{ memo: i.memo, amount: +i.amount || 0, product: i.product || productOf((i.memo || '') + ' ' + (i.invoiceNo || '')) }];
+function salesLines(i) {
+  const amt = +i.amount || 0, s = salesOf(i), k = amt ? s / amt : 1;
+  return invLines(i).map(l => ({ product: l.product || i.product || productOf(l.memo) || '', amount: r2((+l.amount || 0) * k) }));
+}
+const toKg = (q, unit) => { q = +q || 0; if (!q) return 0; const u = String(unit || 'kg').toLowerCase(); if (/kg/.test(u)) return q; if (/lb/.test(u)) return q * 0.45359237; if (/^\s*(mt|ton|tonne)/.test(u)) return q * 1000; return 0; };
+function parseKg(s) {
+  let tot = 0; const rx = /(\d[\d,]*(?:\.\d+)?)\s*(kgs?|lbs?|mt)\b/gi; let m;
+  while ((m = rx.exec(String(s || '')))) { const before = String(s).slice(Math.max(0, m.index - 2), m.index); if (/[$@\/]\s*$/.test(before)) continue; tot += toKg(+m[1].replace(/,/g, ''), m[2]); }
+  return tot;
+}
+/* detected kg per product: { HF: {kg, src} } */
+function detectKg(i) {
+  const out = {}; const add = (p, kg, src) => { if (!p || !(kg > 0)) return; if (!out[p]) out[p] = { kg: 0, src }; out[p].kg += kg; };
+  if (i.issue && Array.isArray(i.issue.lines) && i.issue.lines.length) {
+    for (const l of i.issue.lines) add(productOf((l.name || '') + ' ' + (l.desc || '')) || i.product, toKg(l.qty, l.unit || 'Kg'), 'issue');
+    if (Object.keys(out).length) return out;
+  }
+  for (const l of invLines(i)) add(l.product || i.product || productOf(l.memo), parseKg(l.memo), 'memo');
+  if (!Object.keys(out).length) { const k = parseKg(i.note); if (k) add(i.product || productOf(i.memo), k, 'memo'); }
+  return out;
+}
+function kgOf(i) {
+  const man = PL.kg.find(x => x.id === i.id);
+  if (man && man.byP) { const o = {}; for (const p in man.byP) if (+man.byP[p] > 0) o[p] = { kg: +man.byP[p], src: 'manual' }; return o; }
+  return detectKg(i);
+}
+const isOtherRec = v => v && v.group === 'intercompany';   // AR "other receivables" (duty refund)
+
+/* ---------- unit costs ---------- */
+function rateOf(p, date) {
+  let best = null;
+  for (const c of PL.costs) if (c.product === p && c.from <= date && (!best || c.from > best.from)) best = c;
+  return best;
+}
+
+/* ---------- AP vendor roles ---------- */
+function autoRole(v) {
+  if (!v) return 'expense';
+  if (v.isLoan || /loan/i.test(v.name || '')) return 'exclude';
+  const n = String(v.name || '');
+  if (/^duty$/i.test(n.trim()) || /radix\s*usa|customs|\bcbp\b|entry summary/i.test(n + ' ' + (v.aliases || []).join(' '))) return 'freight';
+  if ((v.group === 'intercompany' || /^jnf\b/i.test(n)) && !/jnf\s*am/i.test(n)) return 'material';
+  if (String(v.accountCode) === '501') return 'material';
+  return 'expense';
+}
+const roleOf = v => { const r = (plMeta('roles', {}) || {})[v?.id]; return r && r !== 'auto' ? r : autoRole(v); };
+
+/* ---------- period ---------- */
+const PRESETS = ['thisMonth', 'lastMonth', 'month', 'thisQ', 'lastQ', 'ytd', 'lastYear', 'custom'];
+const UI = Object.assign({ preset: 'ytd', month: todayStr().slice(0, 7), from: '', to: '', cols: 'month', open: {} }, Pref.get('ui', {}));
+UI.kgf = { onlyMissing: true, from: '', to: '' };
+function periodRange(p = UI) {
+  const today = todayStr(); const d = toDate(today); const y = d.getFullYear(), m = d.getMonth() + 1; let r;
+  switch (p.preset) {
+    case 'lastMonth': { const x = new Date(y, m - 2, 1); r = [ymd(x), monthEnd(x.getFullYear(), x.getMonth() + 1)]; break; }
+    case 'month': { const [yy, mm] = (p.month || today.slice(0, 7)).split('-').map(Number); r = [`${yy}-${pad(mm)}-01`, monthEnd(yy, mm)]; break; }
+    case 'thisQ': { const q = Math.floor((m - 1) / 3); r = [`${y}-${pad(q * 3 + 1)}-01`, minD(monthEnd(y, q * 3 + 3), today)]; break; }
+    case 'lastQ': { let q = Math.floor((m - 1) / 3) - 1, yy = y; if (q < 0) { q = 3; yy--; } r = [`${yy}-${pad(q * 3 + 1)}-01`, monthEnd(yy, q * 3 + 3)]; break; }
+    case 'lastYear': r = [`${y - 1}-01-01`, `${y - 1}-12-31`]; break;
+    case 'custom': r = [p.from || `${y}-01-01`, p.to || today]; break;
+    case 'thisMonth': r = [`${y}-${pad(m)}-01`, today]; break;
+    default: r = [`${y}-01-01`, today];
+  }
+  if (r[0] > r[1]) r = [r[1], r[0]];
+  return { from: r[0], to: r[1] };
+}
+function monthKeys(from, to) { const out = []; let [y, m] = from.split('-').map(Number); const [ey, em] = to.split('-').map(Number); while ((y < ey || (y === ey && m <= em)) && out.length < 240) { out.push(`${y}-${pad(m)}`); if (++m > 12) { m = 1; y++; } } return out; }
+const MON_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monLabel = mo => { const [y, m] = mo.split('-'); return LANG === 'ko' ? `${y.slice(2)}.${m}` : `${MON_EN[+m - 1]} ${y.slice(2)}`; };
+const colOf = mo => UI.cols === 'quarter' ? `${mo.slice(0, 4)}-Q${Math.floor((+mo.slice(5, 7) - 1) / 3) + 1}` : UI.cols === 'total' ? 'T' : mo;
+const colLabel = c => c === 'T' ? t('total') : /Q/.test(c) ? t('qtrLbl', { y: c.slice(0, 4), q: c.slice(-1) }) : monLabel(c);
+
+/* =====================================================================
+   P&L engine
+   ===================================================================== */
+function computePL(from, to) {
+  const today = todayStr(); const end = minD(to, today);
+  const inP = d => !!d && d >= from && d <= end;
+  const rows = new Map();
+  const R = (key, label, opt = {}) => { if (!rows.has(key)) rows.set(key, { key, label, m: {}, total: 0, items: [], ...opt }); return rows.get(key); };
+  const add = (key, label, date, amount, item, opt) => { if (!amount) return; const r = R(key, label, opt); const mo = date.slice(0, 7); r.m[mo] = r2((r.m[mo] || 0) + amount); r.total = r2(r.total + amount); if (item) r.items.push({ ...item, date, amount: r2(amount) }); };
+  const ck = { kg: [], rate: [], unassigned: [], variable: [], future: to > today };
+  const dutyMode = plMeta('dutyMode', 'cogs');
+  const kgSold = {};
+  /* --- AR: revenue, kg-based material & freight cost --- */
+  for (const i of D.ar.invoices) {
+    if (!inP(i.invoiceDate)) continue;
+    const v = arV.get(i.vendorId); const party = v?.name || '—';
+    const it = { src: 'AR', party, no: i.invoiceNo || '', memo: i.memo || '', ref: i.id };
+    if (isOtherRec(v)) {
+      if (dutyMode === 'other') add('oth.duty', t('dutyRefund'), i.invoiceDate, +i.amount || 0, it);
+      else add('cogs.duty', t('dutyRefund'), i.invoiceDate, -(+i.amount || 0), it);
+      continue;
+    }
+    const lines = salesLines(i); const byP = {};
+    for (const l of lines) { add('rev.' + (l.product || ''), prodLabel(l.product), i.invoiceDate, l.amount, it, { prod: l.product || '' }); byP[l.product || ''] = r2((byP[l.product || ''] || 0) + l.amount); }
+    const kg = kgOf(i);
+    for (const p of Object.keys(byP)) {
+      if (!CHEM.includes(p) || byP[p] <= 0) continue;
+      const k = kg[p]?.kg || 0;
+      if (!k) { ck.kg.push({ i, p, sales: byP[p] }); continue; }
+      kgSold[p] = (kgSold[p] || 0) + k;
+      const rate = rateOf(p, i.invoiceDate);
+      if (!rate) { ck.rate.push({ i, p, sales: byP[p], kg: k }); continue; }
+      const itk = { ...it, memo: `${num(k)} kg × $${(+rate.material || 0).toFixed(4)} · ${it.memo}` };
+      add('cogs.mat.' + p, p, i.invoiceDate, k * (+rate.material || 0), itk, { prod: p });
+      add('cogs.frt', t('frtCost'), i.invoiceDate, k * (+rate.freight || 0), { ...it, memo: `${p} ${num(k)} kg × $${(+rate.freight || 0).toFixed(4)}` });
+    }
+  }
+  /* --- AP invoices --- */
+  for (const i of D.ap.invoices) {
+    if (!inP(i.invoiceDate)) continue;
+    const v = apV.get(i.vendorId); const role = roleOf(v);
+    const it = { src: 'AP', party: v?.name || '—', no: i.invoiceNo || '', memo: i.memo || '', ref: i.id };
+    const amt = +i.amount || 0;
+    if (i.source === 'recurring' && i.needsReview) ck.variable.push(i);
+    if (role === 'material') { add('ref.matA', t('matActual'), i.invoiceDate, amt, it); continue; }
+    if (role === 'freight') { add('ref.frtA', t('frtActual'), i.invoiceDate, amt, it); continue; }
+    if (role === 'exclude') { add('ex.' + (v?.id || 'x'), v?.name || '—', i.invoiceDate, amt, it); continue; }
+    const code = String(i.accountCode || v?.accountCode || '');
+    const cat = code ? accCategory(code) : 'none';
+    if (cat === 'cogs') add('cogs.o.' + code, accLabel(code), i.invoiceDate, amt, it, { code });
+    else if (cat === 'sga') add('sga.' + code, accLabel(code), i.invoiceDate, amt, it, { code });
+    else if (cat === 'asset') add('ex.a' + code, accLabel(code), i.invoiceDate, amt, it, { code });
+    else { add('sga.none', t('unassigned'), i.invoiceDate, amt, it); ck.unassigned.push(i); }
+  }
+  /* --- AP payment fees (card fee, late fee) --- */
+  for (const p of D.ap.payments) {
+    if (!inP(p.date) || !(+p.fee)) continue;
+    const v = apV.get(p.vendorId); if (roleOf(v) === 'exclude') continue;
+    add('sga.fee', t('apFees'), p.date, +p.fee, { src: 'AP', party: v?.name || '—', no: p.ref || '', memo: p.memo || '' });
+  }
+  /* --- manual adjustments --- */
+  for (const a of PL.adj) {
+    const d = a.month + '-01'; if (!(d >= from.slice(0, 7) + '-01' && a.month <= end.slice(0, 7))) continue;
+    const k = (a.type === 'cogs' ? 'cogs.adj.' : a.type === 'other' ? 'oth.adj.' : 'sga.adj.') + normKey(a.label);
+    add(k, a.label, d, +a.amount || 0, { src: t('adj'), party: '', no: '', memo: a.memo || '' });
+  }
+  return { rows, ck, from, to: end, kgSold };
+}
+/* assemble the statement: sections, groups, totals */
+function statement(res) {
+  const rows = res.rows; const list = [...rows.values()];
+  const pick = pre => list.filter(r => r.key.startsWith(pre));
+  const sum = (arr, k) => arr.reduce((s, r) => s + (k ? (r.m[k] || 0) : r.total), 0);
+  const mk = (key, label, children, cls) => { const r = { key, label, m: {}, total: 0, items: [], children, cls }; for (const c of children) { for (const mo in c.m) r.m[mo] = r2((r.m[mo] || 0) + c.m[mo]); r.total = r2(r.total + c.total); r.items.push(...c.items); } return r; };
+  const ordP = (a, b) => (PRODUCTS.indexOf(a.prod) + 1 || 99) - (PRODUCTS.indexOf(b.prod) + 1 || 99);
+  const byCode = (a, b) => String(a.code || 'zzz').localeCompare(String(b.code || 'zzz'));
+  const rev = mk('rev', t('revenue'), pick('rev.').sort(ordP), 'sec');
+  const mat = mk('g.mat', t('matCost'), pick('cogs.mat.').sort(ordP), 'grp');
+  const frt = rows.get('cogs.frt') || { key: 'cogs.frt', label: t('frtCost'), m: {}, total: 0, items: [] };
+  const duty = rows.get('cogs.duty');
+  const oth = mk('g.oth', t('otherCogs'), pick('cogs.o.').sort(byCode), 'grp');
+  const cadj = mk('g.cadj', t('adjRow'), pick('cogs.adj.'), 'grp');
+  const cogs = mk('cogs', t('cogs'), [mat, frt, ...(duty ? [duty] : []), oth, cadj].filter(r => r.total || r.children?.length || r === mat), 'sec');
+  const sgaRows = pick('sga.').filter(r => !r.key.startsWith('sga.adj.')).sort(byCode);
+  const sadj = mk('g.sadj', t('adjRow'), pick('sga.adj.'), 'grp');
+  const sga = mk('sga', t('sga'), [...sgaRows, ...(sadj.children.length ? [sadj] : [])], 'sec');
+  const months = new Set([...Object.keys(rev.m), ...Object.keys(cogs.m), ...Object.keys(sga.m)]);
+  const diff = (a, b, key, label, cls) => { const r = { key, label, m: {}, total: r2(a.total - b.total), items: [], cls }; for (const mo of new Set([...Object.keys(a.m), ...Object.keys(b.m)])) r.m[mo] = r2((a.m[mo] || 0) - (b.m[mo] || 0)); return r; };
+  const gp = diff(rev, cogs, 'gp', t('gp'), 'tot');
+  const op = diff(gp, sga, 'op', t('op'), 'tot');
+  const nonop = mk('oth', t('nonOp'), pick('oth.'), 'sec');
+  const matA = rows.get('ref.matA') || { key: 'ref.matA', label: t('matActual'), m: {}, total: 0, items: [] };
+  const frtA = rows.get('ref.frtA') || { key: 'ref.frtA', label: t('frtActual'), m: {}, total: 0, items: [] };
+  const ref = { matA, frtA, matD: diff(matA, mat, 'ref.matD', t('matDiff')), frtD: diff(frtA, frt, 'ref.frtD', t('frtDiff')) };
+  const excl = mk('ex', t('excluded'), pick('ex.'), 'sec');
+  return { rev, mat, frt, duty, oth, cogs, sga, gp, op, nonop, ref, excl };
+}
+
+/* =====================================================================
+   Views
+   ===================================================================== */
+let CH = {};
+function pageHead(title, sub, right = '') { return `<div class="page-h"><h1>${title}</h1>${sub ? `<span class="sub">${sub}</span>` : ''}<span class="sp"></span>${right}</div>`; }
+function periodCtl(r) {
+  return `<label class="chk">${t('period')} <select class="inp" id="perPreset">${PRESETS.map(k => `<option value="${k}" ${UI.preset === k ? 'selected' : ''}>${t('per_' + k)}</option>`).join('')}</select></label>
+    ${UI.preset === 'month' ? `<input type="month" class="inp" id="perMonth" value="${UI.month}">` : ''}
+    ${UI.preset === 'custom' ? `<input type="date" class="inp" id="perFrom" value="${r.from}"><span class="muted">~</span><input type="date" class="inp" id="perTo" value="${r.to}">` : `<span class="muted" style="font-size:12px">${r.from} ~ ${r.to}</span>`}`;
+}
+function bindPeriod() {
+  const save = () => { Pref.set('ui', { preset: UI.preset, month: UI.month, from: UI.from, to: UI.to, cols: UI.cols }); render(); };
+  const ps = $('#perPreset'); if (ps) ps.onchange = () => { const r = periodRange(); UI.preset = ps.value; if (ps.value === 'custom') { UI.from = UI.from || r.from; UI.to = UI.to || r.to; } save(); };
+  const pm = $('#perMonth'); if (pm) pm.onchange = () => { if (pm.value) { UI.month = pm.value; save(); } };
+  const pf = $('#perFrom'); if (pf) pf.onchange = () => { UI.from = pf.value; save(); };
+  const pt = $('#perTo'); if (pt) pt.onchange = () => { UI.to = pt.value; save(); };
+  $$('[data-cols]').forEach(b => b.onclick = () => { UI.cols = b.dataset.cols; save(); });
+}
+
+/* ---------- P&L ---------- */
+let LAST = null;
+function vPL() {
+  const r = periodRange(); const res = computePL(r.from, r.to); const st = statement(res); LAST = { r, res, st };
+  const months = monthKeys(r.from, res.to);
+  const cols = [...new Set(months.map(colOf))];
+  const val = (row, c) => { if (c === 'T') return row.total; let s = 0; for (const mo of months) if (colOf(mo) === c) s += row.m[mo] || 0; return r2(s); };
+  const revT = st.rev.total;
+  const cell = (v, bold) => `<td class="num ${v < 0 ? 'neg' : ''}">${Math.abs(v) < 0.5 ? '<span class="muted">–</span>' : (bold ? '<b>' + money(v) + '</b>' : money(v))}</td>`;
+  const pctCell = v => `<td class="num muted">${revT ? (v / revT * 100).toFixed(1) + '%' : ''}</td>`;
+  const showTot = cols.length > 1 || cols[0] !== 'T';
+  const line = (row, cls = '', depth = 0, opt = {}) => {
+    const kids = row.children && row.children.length;
+    const open = UI.open[row.key] ?? (cls === 'sec');
+    const tw = kids ? `<span class="tw">${open ? '▾' : '▸'}</span>` : (depth ? '' : '<span class="tw"></span>');
+    const act = kids ? `data-act="tog" data-k="${esc(row.key)}"` : row.items && row.items.length ? `data-act="drill" data-k="${esc(row.key)}"` : '';
+    let h = `<tr class="${cls} ${depth ? 'sub' : ''} ${act ? 'click' : ''}" ${act}><td>${tw}${esc(row.label)}${opt.badge || ''}</td>${cols.map(c => cell(val(row, c), cls === 'tot')).join('')}${showTot ? cell(row.total, true) : ''}${pctCell(row.total)}</tr>`;
+    if (kids && open) h += row.children.map(c => c.children && c.children.length ? line(c, 'grp', 0) : line(c, '', 1)).join('');
+    return h;
+  };
+  const margin = row => `<tr class="ref"><td style="padding-left:24px">${t('margin')}</td>${cols.map(c => { const rv = val(st.rev, c); return `<td class="num">${rv ? (val(row, c) / rv * 100).toFixed(1) + '%' : ''}</td>`; }).join('')}${showTot ? `<td class="num"><b>${revT ? (row.total / revT * 100).toFixed(1) + '%' : ''}</b></td>` : ''}<td></td></tr>`;
+  const head = `<tr><th style="min-width:260px"></th>${cols.map(c => `<th class="num">${colLabel(c)}</th>`).join('')}${showTot ? `<th class="num">${t('total')}</th>` : ''}<th class="num">${t('share')}</th></tr>`;
+  const n = cols.length + (showTot ? 1 : 0) + 2;
+  const blank = `<tr><td colspan="${n}" style="border:0;height:6px;background:var(--bg)"></td></tr>`;
+  let body = line(st.rev, 'sec') + line(st.cogs, 'sec') + line(st.gp, 'tot') + margin(st.gp) + line(st.sga, 'sec') + line(st.op, 'tot') + margin(st.op);
+  if (st.nonop.total || st.nonop.children.length) body += blank + line(st.nonop, 'sec');
+  body += blank + `<tr class="sec"><td colspan="${n}">${t('ref')}</td></tr>` + [st.ref.matA, st.mat, st.ref.matD, st.ref.frtA, st.frt, st.ref.frtD].map((x, k) => line({ ...x, label: k === 1 ? t('matCost') : k === 4 ? t('frtCost') : x.label, children: null }, 'ref', 1)).join('');
+  if (st.excl.total) body += line(st.excl, 'ref');
+  // checks
+  const ck = res.ck; const items = [];
+  const sumS = a => money(a.reduce((s, x) => s + (x.sales || 0), 0));
+  if (ck.kg.length) items.push(`<div class="it" data-act="nav" data-go="kg"><span class="b e">kg</span>${t('ck_kg', { n: ck.kg.length, x: sumS(ck.kg) })} →</div>`);
+  if (ck.rate.length) items.push(`<div class="it" data-act="nav" data-go="costs"><span class="b e">$/kg</span>${t('ck_rate', { n: ck.rate.length, x: sumS(ck.rate) })} → ${[...new Set(ck.rate.map(x => x.p))].join(', ')}</div>`);
+  if (ck.unassigned.length) items.push(`<div class="it" data-act="drill" data-k="sga.none"><span class="b w">AP</span>${t('ck_unassigned', { x: money(ck.unassigned.reduce((s, i) => s + (+i.amount || 0), 0)) + ' (' + ck.unassigned.length + ')' })}</div>`);
+  if (ck.variable.length) items.push(`<div class="it"><span class="b w">≈</span>${t('ck_var', { n: ck.variable.length, x: money(ck.variable.reduce((s, i) => s + (+i.amount || 0), 0)) })}</div>`);
+  if (ck.future) items.push(`<div class="it"><span class="b n">i</span>${t('ck_future')}</div>`);
+  if (!st.ref.matA.total && !D.ap.vendors.some(v => roleOf(v) === 'material')) items.push(`<div class="it" data-act="nav" data-go="settings"><span class="b w">!</span>${t('ck_noRole')} →</div>`);
+  const kp = (l, v, s, cls = '') => `<div class="card kpi ${cls}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const pc = (a) => revT ? (a / revT * 100).toFixed(1) + '%' : '';
+  let h = pageHead(t('pl'), '', `${periodCtl(r)}<span class="seg">${['month', 'quarter', 'total'].map(c => `<button data-cols="${c}" class="${UI.cols === c ? 'on' : ''}">${t('c_' + c)}</button>`).join('')}</span><button class="btn" data-act="exportPL">⤓ ${t('exportX')}</button>`);
+  h += `<div class="kpis">${kp(t('revenue'), money(revT), `${r.from} ~ ${res.to}`)}${kp(t('cogs'), money(st.cogs.total), pc(st.cogs.total))}${kp(t('gp'), money(st.gp.total), t('margin') + ' ' + pc(st.gp.total), st.gp.total < 0 ? 'bad' : '')}${kp(t('sga'), money(st.sga.total), pc(st.sga.total))}${kp(t('op'), money(st.op.total), t('margin') + ' ' + pc(st.op.total), st.op.total < 0 ? 'bad' : 'good')}</div>`;
+  h += `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>${t('checks')}</h3></div><div class="card-b"><div class="checks">${items.join('') || `<div class="okbox" style="margin:0">✓ ${t('ck_none')}</div>`}</div></div></div>`;
+  h += `<div class="card" style="margin-bottom:16px"><div class="tbl-wrap"><table class="t pl">${'<thead>' + head + '</thead><tbody>' + body + '</tbody>'}</table></div></div>`;
+  if (months.length > 1) h += `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>${t('revenue')} · ${t('gp')} · ${t('op')}</h3></div><div class="card-b"><div class="chart-box"><canvas id="chPL"></canvas></div></div></div>`;
+  h += `<details class="card" style="padding:12px 16px"><summary style="cursor:pointer;font-weight:600;font-size:13px">${t('howTitle')}</summary><div style="font-size:12px;color:var(--text-2);line-height:1.8;margin-top:8px">${LANG === 'ko' ? `
+    • <b>매출</b> = AR 판매액(50% 선불 공제 전), 인보이스 일자 기준. 기타 미수금(관세 환급)은 매출에서 제외.<br>
+    • <b>물질 원가</b> = AR 판매 kg × 판매일에 적용되는 물질 단가 (물질·운송 단가 메뉴에서 입력).<br>
+    • <b>운송·관세</b> = AR 판매 kg × 운송·관세 단가. 실제 포워더·관세 AP와의 차이는 아래 "참고"에 원가 차이로 표시.<br>
+    • <b>기타 제조원가·판관비</b> = AP 인보이스(정기 지출 포함)를 인보이스 일자 기준으로 계정과목별 집계. "물질 매입"·"입고 운송·관세"로 지정한 업체는 위 kg × 단가로 대체되므로 제외.<br>
+    • 자산 계정(1xx–2xx)·차입금은 제외. 감가상각·회사 부담 Payroll tax 등 AP에 없는 비용은 "수동 조정"에서 입력.<br>
+    • 오늘 이후 날짜의 정기 지출(미래 예정분)은 포함하지 않음.` : `
+    • <b>Revenue</b> = AR sales amount (before 50% advance), by invoice date. Other receivables (duty refund) are not revenue.<br>
+    • <b>Material cost</b> = AR kg sold × material $/kg in effect on the sale date (Unit costs).<br>
+    • <b>Freight·duty</b> = AR kg sold × freight·duty $/kg. The difference to actual forwarder/duty AP is shown under Reference.<br>
+    • <b>Other production costs and SG&A</b> = AP invoices (incl. recurring) by invoice date and account. Vendors marked material / inbound freight are replaced by kg × unit cost.<br>
+    • Asset accounts (1xx–2xx) and loans are excluded. Depreciation, employer payroll tax etc. go in Adjustments.<br>
+    • Recurring charges dated after today are not included.`}</div></details>`;
+  setTimeout(() => {
+    bindPeriod();
+    const el = $('#chPL'); if (!el || !window.Chart) return;
+    const mc = [...new Set(months.map(m => UI.cols === 'quarter' ? colOf(m) : m))];
+    const v = (row, c) => UI.cols === 'quarter' ? val(row, c) : (row.m[c] || 0);
+    CH.pl = new Chart(el, { data: { labels: mc.map(c => /Q/.test(c) ? colLabel(c) : monLabel(c)), datasets: [
+      { type: 'bar', label: t('revenue'), data: mc.map(c => v(st.rev, c)), backgroundColor: '#c9d8f2', borderRadius: 4, maxBarThickness: 26, order: 2 },
+      { type: 'bar', label: t('gp'), data: mc.map(c => v(st.gp, c)), backgroundColor: '#2a78d6', borderRadius: 4, maxBarThickness: 26, order: 2 },
+      { type: 'line', label: t('op'), data: mc.map(c => v(st.op, c)), borderColor: '#5b4bc4', backgroundColor: '#5b4bc4', borderWidth: 2, pointRadius: 3, tension: .2, order: 1 }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }, tooltip: { mode: 'index', intersect: false, callbacks: { label: x => `${x.dataset.label}: ${money(x.raw)}` } } }, scales: { x: { grid: { display: false } }, y: { grid: { color: '#eef0f3' }, ticks: { callback: x => money(x) } } } } });
+  });
+  return h;
+}
+function findRow(key) {
+  if (!LAST) return null; const st = LAST.st;
+  const flat = []; const walk = r => { if (!r) return; flat.push(r); (r.children || []).forEach(walk); };
+  [st.rev, st.cogs, st.gp, st.sga, st.op, st.nonop, st.excl, st.ref.matA, st.ref.frtA, st.mat, st.frt].forEach(walk);
+  return flat.find(r => r.key === key) || LAST.res.rows.get(key);
+}
+const ACT = {};
+ACT.tog = el => { const k = el.dataset.k; const cur = UI.open[k] ?? (findRow(k)?.cls === 'sec'); UI.open[k] = !cur; render(); };
+ACT.nav = el => { location.hash = el.dataset.go; };
+ACT.drill = el => {
+  const r = findRow(el.dataset.k); if (!r) return;
+  const items = [...r.items].sort((a, b) => a.date.localeCompare(b.date));
+  openModal({ title: `${esc(r.label)} · ${money(r.total)}`, wide: true, body: items.length ? `<div class="tbl-wrap" style="max-height:60vh"><table class="t"><thead><tr><th>${t('date')}</th><th>${t('src')}</th><th>${t('party')}</th><th>${t('no')}</th><th>${t('memo')}</th><th class="num">${t('amount')}</th></tr></thead><tbody>${items.map(x => `<tr><td>${x.date}</td><td><span class="b ${x.src === 'AR' ? 'a' : 'n'}">${esc(x.src)}</span></td><td class="wrap">${esc(x.party)}</td><td class="wrap">${esc(x.no)}</td><td class="wrap muted" title="${esc(x.memo)}">${esc(x.memo)}</td><td class="num">${money(x.amount, 2)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="5">${t('total')} (${items.length})</td><td class="num">${money(items.reduce((s, x) => s + x.amount, 0), 2)}</td></tr></tfoot></table></div>` : `<div class="empty">${t('noData')}</div>` });
+};
+ACT.exportPL = () => {
+  if (!LAST) return; const { r, res, st } = LAST; const months = monthKeys(r.from, res.to); const cols = [...new Set(months.map(colOf))];
+  const val = (row, c) => { if (c === 'T') return row.total; let s = 0; for (const mo of months) if (colOf(mo) === c) s += row.m[mo] || 0; return r2(s); };
+  const aoa = [[`JNFAM P&L ${r.from} ~ ${res.to}`], [], ['', ...cols.map(colLabel), t('total')]];
+  const put = (row, ind = '') => aoa.push([ind + row.label, ...cols.map(c => val(row, c)), row.total]);
+  const sec = row => { put(row); (row.children || []).forEach(c => { put(c, '   '); (c.children || []).forEach(g => put(g, '      ')); }); };
+  sec(st.rev); sec(st.cogs); put(st.gp); sec(st.sga); put(st.op);
+  if (st.nonop.children.length) { aoa.push([]); sec(st.nonop); }
+  aoa.push([], [t('ref')]); [st.ref.matA, { ...st.mat, label: t('matCost') }, st.ref.matD, st.ref.frtA, { ...st.frt, label: t('frtCost') }, st.ref.frtD].forEach(x => put(x, '   '));
+  if (st.excl.total) { aoa.push([]); sec(st.excl); }
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  for (const k in ws) if (k[0] !== '!' && ws[k].t === 'n') ws[k].z = '#,##0;[Red]-#,##0';
+  ws['!cols'] = [{ wch: 42 }, ...cols.map(() => ({ wch: 13 })), { wch: 14 }];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'P&L');
+  const det = [['Line', 'Date', 'Source', 'Party', 'No', 'Memo', 'Amount']];
+  for (const row of res.rows.values()) for (const x of row.items) det.push([row.label, x.date, x.src, x.party, x.no, x.memo, x.amount]);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(det), 'Detail');
+  const ck = [['Check', 'Date', 'Customer/Vendor', 'Invoice', 'Material', 'Amount']];
+  res.ck.kg.forEach(x => ck.push(['kg missing', x.i.invoiceDate, arV.get(x.i.vendorId)?.name || '', x.i.invoiceNo, x.p, x.sales]));
+  res.ck.rate.forEach(x => ck.push(['unit cost missing', x.i.invoiceDate, arV.get(x.i.vendorId)?.name || '', x.i.invoiceNo, x.p, x.sales]));
+  res.ck.unassigned.forEach(i => ck.push(['AP account missing', i.invoiceDate, apV.get(i.vendorId)?.name || '', i.invoiceNo, '', +i.amount]));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ck), 'Checks');
+  XLSX.writeFile(wb, `JNFAM_PL_${r.from}_${res.to}.xlsx`);
+};
+
+/* ---------- unit costs ---------- */
+function refWindow() {
+  const n = Math.max(1, +plMeta('refMonths', 6) || 6); const d = new Date(); const s = new Date(d.getFullYear(), d.getMonth() - n, 1);
+  return { n, from: ymd(s), to: monthEnd(d.getFullYear(), d.getMonth()) };
+}
+function vCosts() {
+  const w = refWindow(); const res = computePL(w.from, w.to); const st = statement(res);
+  const kgT = CHEM.reduce((s, p) => s + (res.kgSold[p] || 0), 0);
+  const frtRef = kgT ? st.ref.frtA.total / kgT : 0, matRef = kgT ? st.ref.matA.total / kgT : 0;
+  let h = pageHead(t('costs'), '', `<button class="btn pri" data-act="newCost">＋ ${t('add')}</button>`);
+  h += `<div class="infobox">${t('costsSub')}<br>${t('costsTip')}</div>`;
+  h += `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>${t('refTitle', { n: w.n, f: w.from, t: w.to })}</h3></div><div class="card-b">
+    <div class="tbl-wrap"><table class="t"><thead><tr><th></th><th class="num">${t('refActual')}</th><th class="num">${t('kgSold')}</th><th class="num">$/kg</th><th class="num">${t('refApplied')}</th><th class="num">${t('frtDiff')}</th></tr></thead><tbody>
+    <tr><td>${t('refFrt')}</td><td class="num">${money(st.ref.frtA.total)}</td><td class="num">${num(kgT)}</td><td class="num"><b>${frtRef ? '$' + frtRef.toFixed(4) : '–'}</b></td><td class="num">${money(st.frt.total)}</td><td class="num">${money(st.ref.frtD.total)}</td></tr>
+    <tr><td>${t('refMat')}</td><td class="num">${money(st.ref.matA.total)}</td><td class="num">${num(kgT)}</td><td class="num"><b>${matRef ? '$' + matRef.toFixed(4) : '–'}</b></td><td class="num">${money(st.mat.total)}</td><td class="num">${money(st.ref.matD.total)}</td></tr>
+    </tbody></table></div>
+    <div class="muted" style="font-size:12px;margin-top:8px">${CHEM.filter(p => res.kgSold[p]).map(p => `${p} ${num(res.kgSold[p])} kg`).join(' · ') || ''}${res.ck.kg.length ? ` · <span style="color:var(--warn)">${t('ck_kg', { n: res.ck.kg.length, x: money(res.ck.kg.reduce((s, x) => s + x.sales, 0)) })}</span>` : ''}<br>${t('refNote')}</div>
+  </div></div>`;
+  const today = todayStr();
+  for (const p of CHEM) {
+    const list = PL.costs.filter(c => c.product === p).sort((a, b) => b.from.localeCompare(a.from));
+    if (!list.length && !['HF', 'HCl', 'HNO3'].includes(p)) continue;
+    const cur = rateOf(p, today);
+    const dup = new Set(list.filter((c, k) => list.findIndex(x => x.from === c.from) !== k).map(c => c.from));
+    h += `<div class="card" style="margin-bottom:12px"><div class="card-h"><h3>${p}</h3><span class="sp"></span>${cur ? `<span class="muted" style="font-size:12px">${t('current')}: <b style="color:var(--text)">$${(+cur.material).toFixed(4)} + $${(+cur.freight || 0).toFixed(4)} = $${((+cur.material) + (+cur.freight || 0)).toFixed(4)}/kg</b></span>` : `<span class="b e">${t('noRate')}</span>`}<button class="btn sm" data-act="newCost" data-p="${p}">＋</button></div><div class="card-b">
+      ${list.length ? `<table class="t"><thead><tr><th>${t('from')}</th><th>${t('until')}</th><th class="num">${t('matPrice')}</th><th class="num">${t('frtPrice')}</th><th class="num">${t('landed')}</th><th>${t('memo')}</th><th></th><th></th></tr></thead><tbody>
+      ${list.map((c, k) => { const until = k > 0 ? (() => { const d = toDate(list[k - 1].from); d.setDate(d.getDate() - 1); return ymd(d); })() : ''; return `<tr ${cur && cur.id === c.id ? 'style="background:#f5f4fd"' : ''}><td>${c.from}${dup.has(c.from) ? ` <span class="b e">${t('overlap')}</span>` : ''}</td><td class="muted">${until || '…'}</td><td class="num">$${(+c.material).toFixed(4)}</td><td class="num">$${(+c.freight || 0).toFixed(4)}</td><td class="num"><b>$${((+c.material) + (+c.freight || 0)).toFixed(4)}</b></td><td class="wrap muted">${esc(c.memo || '')}</td><td class="muted" style="font-size:11px">${esc(c.updatedBy || '')} ${(c.updatedAt || '').slice(0, 10)}</td><td><button class="btn sm" data-act="editCost" data-id="${c.id}">${t('edit')}</button></td></tr>`; }).join('')}
+      </tbody></table>` : `<div class="muted">${t('noRate')}</div>`}</div></div>`;
+  }
+  return h;
+}
+function costModal(c) {
+  const isNew = !c; c = c ? { ...c } : { product: 'HF', from: todayStr().slice(0, 7) + '-01', material: '', freight: '', memo: '' };
+  const w = refWindow();
+  openModal({ title: t('costs'), body: `<div class="form">
+    <div class="f"><label>${t('product')}</label><select class="inp" id="cP">${CHEM.map(p => `<option ${c.product === p ? 'selected' : ''}>${p}</option>`).join('')}</select></div>
+    <div class="f"><label>${t('from')}</label><input class="inp" type="date" id="cF" value="${c.from}"></div>
+    <div class="f"><label>${t('matPrice')}</label><input class="inp" type="number" step="0.0001" id="cM" value="${c.material}"><span class="hint">${LANG === 'ko' ? 'JNF 원재료 매입가만' : 'JNF raw material price only'}</span></div>
+    <div class="f"><label>${t('frtPrice')}</label><input class="inp" type="number" step="0.0001" id="cR" value="${c.freight}"><span class="hint" id="cRef"></span></div>
+    <div class="f full"><label>${t('memo')}</label><input class="inp" id="cMemo" value="${esc(c.memo || '')}"></div></div>`,
+    foot: `${!isNew ? `<button class="btn danger" id="cDel">${t('del')}</button>` : ''}<span class="sp"></span><button class="btn" data-act="closeModal">${t('cancel')}</button><button class="btn pri" id="cSave">${t('save')}</button>` });
+  { const res = computePL(w.from, w.to); const st = statement(res); const kgT = CHEM.reduce((s, p) => s + (res.kgSold[p] || 0), 0); if (kgT && st.ref.frtA.total) $('#cRef').innerHTML = `${LANG === 'ko' ? '최근 AP 참고값' : 'Recent AP reference'}: <a class="link" href="#" id="cUse" style="color:var(--accent-d)">$${(st.ref.frtA.total / kgT).toFixed(4)}</a>`; const u = $('#cUse'); if (u) u.onclick = e => { e.preventDefault(); $('#cR').value = (st.ref.frtA.total / kgT).toFixed(4); }; }
+  $('#cSave').onclick = async () => {
+    const d = { ...c, product: $('#cP').value, from: $('#cF').value, material: +$('#cM').value, freight: +$('#cR').value || 0, memo: $('#cMemo').value.trim() };
+    if (!d.from || !(d.material > 0)) return toast(LANG === 'ko' ? '시작일과 물질 단가를 입력하세요.' : 'Enter the start date and material $/kg.', true);
+    if (PL.costs.some(x => x.id !== d.id && x.product === d.product && x.from === d.from)) return toast(t('overlap'), true);
+    try { await Store.put('costs', d); closeModal(); toast(t('saved')); render(); } catch (e) { toast(e.message, true); }
+  };
+  if ($('#cDel')) $('#cDel').onclick = async () => { if (!confirm(t('confirmDel'))) return; try { await Store.del('costs', c.id); closeModal(); toast(t('deleted')); render(); } catch (e) { toast(e.message, true); } };
+}
+ACT.newCost = el => { costModal(null); if (el.dataset.p) $('#cP').value = el.dataset.p; };
+ACT.editCost = el => costModal(PL.costs.find(c => c.id === el.dataset.id));
+
+/* ---------- kg ---------- */
+function vKg() {
+  const r = periodRange(); const f = UI.kgf;
+  const from = f.from || r.from, to = f.to || r.to;
+  const list = D.ar.invoices.filter(i => i.invoiceDate >= from && i.invoiceDate <= to && !isOtherRec(arV.get(i.vendorId))).map(i => {
+    const byP = {}; for (const l of salesLines(i)) if (CHEM.includes(l.product)) byP[l.product] = r2((byP[l.product] || 0) + l.amount);
+    const ps = Object.keys(byP).filter(p => byP[p] > 0); if (!ps.length) return null;
+    const kg = kgOf(i); const missing = ps.some(p => !(kg[p]?.kg > 0));
+    return { i, ps, byP, kg, missing };
+  }).filter(Boolean).filter(x => !f.onlyMissing || x.missing).sort((a, b) => b.i.invoiceDate.localeCompare(a.i.invoiceDate));
+  const allMiss = D.ar.invoices.filter(i => i.invoiceDate >= from && i.invoiceDate <= to).length;
+  let h = pageHead(t('kg'), '', '');
+  h += `<div class="infobox">${t('kgSub')}</div>`;
+  h += `<div class="filters"><label class="chk">${t('period')} <input type="date" class="inp" id="kF" value="${from}"></label><span class="muted">~</span><input type="date" class="inp" id="kT" value="${to}"><label class="chk"><input type="checkbox" id="kM" ${f.onlyMissing ? 'checked' : ''}> ${t('onlyMissing')}</label><span class="sp"></span><span class="muted" style="font-size:12px">${list.length}</span></div>`;
+  h += `<div class="card"><div class="tbl-wrap" style="max-height:calc(100vh - 260px)"><table class="t"><thead><tr><th>${t('invDate')}</th><th>${t('customer')}</th><th>${t('invNo')}</th><th>${t('memo')}</th><th>${t('product')}</th><th class="num">${t('sales')}</th><th class="num">kg</th><th>${t('src')}</th><th class="num">${t('perKg')}</th><th>${t('kgInput')}</th><th></th></tr></thead><tbody>
+  ${list.map(x => x.ps.map((p, k) => { const kg = x.kg[p]; const src = kg ? kg.src : 'none'; return `<tr>${k === 0 ? `<td rowspan="${x.ps.length}">${x.i.invoiceDate}</td><td rowspan="${x.ps.length}" class="wrap">${esc(arV.get(x.i.vendorId)?.name || '—')}</td><td rowspan="${x.ps.length}">${esc(x.i.invoiceNo || '')}</td><td rowspan="${x.ps.length}" class="wrap muted" title="${esc(x.i.memo || '')}">${esc(x.i.memo || '')}</td>` : ''}
+    <td>${p}</td><td class="num">${money(x.byP[p], 2)}</td><td class="num">${kg ? num(kg.kg) : ''}</td><td><span class="b ${src === 'none' ? 'e' : src === 'manual' ? 'a' : 'ok'}">${t('src_' + src)}</span></td><td class="num muted">${kg && kg.kg ? '$' + (x.byP[p] / kg.kg).toFixed(3) : ''}</td>
+    <td><input class="inp kgIn" style="width:110px;text-align:right" type="number" step="any" data-id="${x.i.id}" data-p="${p}" value="${src === 'manual' ? kg.kg : ''}" placeholder="${kg && src !== 'manual' ? num(kg.kg) : ''}"></td>
+    <td>${k === 0 && src === 'manual' ? `<button class="btn sm ghost" data-act="kgClear" data-id="${x.i.id}">${t('clearManual')}</button>` : ''}</td></tr>`; }).join('')).join('') || `<tr><td colspan="11" class="empty">${t('noData')}</td></tr>`}
+  </tbody></table></div></div>`;
+  setTimeout(() => {
+    $('#kF').onchange = e => { UI.kgf.from = e.target.value; render(); }; $('#kT').onchange = e => { UI.kgf.to = e.target.value; render(); };
+    $('#kM').onchange = e => { UI.kgf.onlyMissing = e.target.checked; render(); };
+    $$('.kgIn').forEach(inp => inp.onchange = async () => {
+      const id = inp.dataset.id, p = inp.dataset.p; const i = D.ar.invoices.find(x => x.id === id);
+      const cur = PL.kg.find(x => x.id === id); const base = {}; const det = detectKg(i); for (const q in det) base[q] = det[q].kg;
+      const byP = { ...(cur ? cur.byP : base) }; const v = +inp.value; if (v > 0) byP[p] = v; else delete byP[p];
+      try { await Store.put('kg', { id, byP, invoiceNo: i.invoiceNo || '' }); toast(t('saved')); } catch (e) { toast(e.message, true); }
+    });
+  });
+  return h;
+}
+ACT.kgClear = async el => { try { await Store.del('kg', el.dataset.id); render(); } catch (e) { toast(e.message, true); } };
+
+/* ---------- adjustments ---------- */
+function vAdj() {
+  const list = [...PL.adj].sort((a, b) => b.month.localeCompare(a.month) || a.label.localeCompare(b.label));
+  let h = pageHead(t('adj'), '', `<button class="btn pri" data-act="newAdj">＋ ${t('add')}</button>`);
+  h += `<div class="infobox">${t('adjSub')}</div>`;
+  h += `<div class="card"><div class="tbl-wrap"><table class="t"><thead><tr><th>${t('month')}</th><th>${t('type')}</th><th>${t('label')}</th><th class="num">${t('amount')}</th><th>${t('memo')}</th><th></th><th></th></tr></thead><tbody>
+  ${list.map(a => `<tr><td>${a.month}</td><td><span class="b ${a.type === 'cogs' ? 'a' : a.type === 'other' ? 'n' : 'w'}">${t('t_' + a.type)}</span></td><td>${esc(a.label)}</td><td class="num">${money(a.amount, 2)}</td><td class="wrap muted">${esc(a.memo || '')}</td><td class="muted" style="font-size:11px">${esc(a.updatedBy || '')}</td><td><button class="btn sm" data-act="editAdj" data-id="${a.id}">${t('edit')}</button></td></tr>`).join('') || `<tr><td colspan="7" class="empty">${t('noData')}</td></tr>`}
+  </tbody></table></div></div>`;
+  return h;
+}
+function adjModal(a) {
+  const isNew = !a; a = a ? { ...a } : { month: todayStr().slice(0, 7), type: 'sga', label: '', amount: '', memo: '' };
+  const labels = [...new Set(PL.adj.map(x => x.label))];
+  openModal({ title: t('adj'), body: `<div class="form">
+    <div class="f"><label>${t('month')}</label><input class="inp" type="month" id="aM" value="${a.month}"></div>
+    <div class="f"><label>${t('type')}</label><select class="inp" id="aT">${['cogs', 'sga', 'other'].map(x => `<option value="${x}" ${a.type === x ? 'selected' : ''}>${t('t_' + x)}</option>`).join('')}</select></div>
+    <div class="f"><label>${t('label')}</label><input class="inp" id="aL" list="aLs" value="${esc(a.label)}" placeholder="${LANG === 'ko' ? '예: 감가상각비, Payroll tax' : 'e.g. Depreciation, Payroll tax'}"><datalist id="aLs">${labels.map(l => `<option value="${esc(l)}">`).join('')}</datalist></div>
+    <div class="f"><label>${t('amount')} (USD)</label><input class="inp" type="number" step="0.01" id="aA" value="${a.amount}"></div>
+    <div class="f full"><label>${t('memo')}</label><input class="inp" id="aMemo" value="${esc(a.memo || '')}"></div>
+    ${isNew ? `<div class="f"><label>${t('repeat')}</label><input class="inp" type="number" min="1" max="36" id="aR" value="1"><span class="hint">${LANG === 'ko' ? '같은 금액을 다음 달들에도 입력 (예: 감가상각 12)' : 'Same amount for the following months (e.g. 12 for depreciation)'}</span></div>` : ''}</div>`,
+    foot: `${!isNew ? `<button class="btn danger" id="aDel">${t('del')}</button>` : ''}<span class="sp"></span><button class="btn" data-act="closeModal">${t('cancel')}</button><button class="btn pri" id="aSave">${t('save')}</button>` });
+  $('#aSave').onclick = async () => {
+    const base = { ...a, month: $('#aM').value, type: $('#aT').value, label: $('#aL').value.trim(), amount: r2($('#aA').value), memo: $('#aMemo').value.trim() };
+    if (!base.month || !base.label || !$('#aA').value) return toast(LANG === 'ko' ? '월, 항목, 금액을 입력하세요.' : 'Enter month, item and amount.', true);
+    const n = isNew ? Math.min(36, Math.max(1, +$('#aR').value || 1)) : 1;
+    try {
+      for (let k = 0; k < n; k++) { const [y, m] = base.month.split('-').map(Number); const d = new Date(y, m - 1 + k, 1); await Store.put('adj', { ...base, id: isNew ? undefined : base.id, month: `${d.getFullYear()}-${pad(d.getMonth() + 1)}` }); }
+      closeModal(); toast(t('saved')); render();
+    } catch (e) { toast(e.message, true); }
+  };
+  if ($('#aDel')) $('#aDel').onclick = async () => { if (!confirm(t('confirmDel'))) return; try { await Store.del('adj', a.id); closeModal(); toast(t('deleted')); render(); } catch (e) { toast(e.message, true); } };
+}
+ACT.newAdj = () => adjModal(null);
+ACT.editAdj = el => adjModal(PL.adj.find(a => a.id === el.dataset.id));
+
+/* ---------- settings ---------- */
+function vSettings() {
+  const roles = plMeta('roles', {}) || {}; const y0 = todayStr().slice(0, 4) + '-01-01';
+  const ytd = new Map(); for (const i of D.ap.invoices) if (i.invoiceDate >= y0 && i.invoiceDate <= todayStr()) ytd.set(i.vendorId, (ytd.get(i.vendorId) || 0) + (+i.amount || 0));
+  const vs = [...D.ap.vendors].sort((a, b) => (ytd.get(b.id) || 0) - (ytd.get(a.id) || 0) || a.name.localeCompare(b.name));
+  const RO = ['auto', 'material', 'freight', 'expense', 'exclude'];
+  let h = pageHead(t('settings'), '', `<button class="btn" data-act="reload">↻ ${t('refresh')}</button>`);
+  h += `<div class="row2" style="align-items:start"><div class="card"><div class="card-b"><div class="form">
+    <div class="f"><label>${t('dutyMode')}</label><select class="inp" id="sDuty"><option value="cogs" ${plMeta('dutyMode', 'cogs') === 'cogs' ? 'selected' : ''}>${t('duty_cogs')}</option><option value="other" ${plMeta('dutyMode', 'cogs') === 'other' ? 'selected' : ''}>${t('duty_other')}</option></select></div>
+    <div class="f"><label>${t('refMonths')}</label><input class="inp" type="number" min="1" max="24" id="sRef" value="${plMeta('refMonths', 6)}"></div>
+    </div></div></div>
+    ${`<div class="card"><div class="card-b" style="font-size:12px;color:var(--text-2);line-height:1.7">${t('loadedAt', { t: (D.loadedAt || '').slice(0, 16).replace('T', ' ') })}<br>AP: ${D.ap.vendors.length} / ${D.ap.invoices.length} · AR: ${D.ar.vendors.length} / ${D.ar.invoices.length}${PL._err ? `<div class="errbox" style="margin-top:8px">pl_*: ${esc(PL._err)}</div>` : ''}</div></div>`}</div>`;
+  h += `<div class="card"><div class="card-h"><h3>${t('role')}</h3></div><div class="card-b"><div class="muted" style="font-size:12px;margin-bottom:10px">${t('setSub')}</div><div class="tbl-wrap" style="max-height:calc(100vh - 330px)"><table class="t"><thead><tr><th>${t('vendor')}</th><th>${t('group')}</th><th>${t('acct')}</th><th class="num">${t('apInPeriod')}</th><th>${t('role')}</th></tr></thead><tbody>
+  ${vs.map(v => { const cur = roles[v.id] || 'auto'; const eff = roleOf(v); return `<tr><td>${esc(v.name)}${v.active === false ? ' <span class="b n">inactive</span>' : ''}</td><td class="muted">${v.group === 'intercompany' ? (LANG === 'ko' ? '관계사' : 'Intercompany') : ''}${v.isLoan ? ' · Loan' : ''}</td><td class="wrap muted">${esc(v.accountNote || accLabel(v.accountCode))}</td><td class="num">${ytd.get(v.id) ? money(ytd.get(v.id)) : '<span class="muted">–</span>'}</td><td><select class="inp roleSel" data-id="${v.id}">${RO.map(x => `<option value="${x}" ${cur === x ? 'selected' : ''}>${x === 'auto' ? t('autoIs', { r: t('role_' + autoRole(v)) }) : t('role_' + x)}</option>`).join('')}</select> ${eff === 'material' ? '<span class="b a">M</span>' : eff === 'freight' ? '<span class="b ok">F</span>' : eff === 'exclude' ? '<span class="b n">×</span>' : ''}</td></tr>`; }).join('')}
+  </tbody></table></div></div></div>`;
+  setTimeout(() => {
+    $('#sDuty').onchange = async e => { await setMeta('dutyMode', e.target.value); toast(t('saved')); };
+    $('#sRef').onchange = async e => { await setMeta('refMonths', Math.max(1, +e.target.value || 6)); toast(t('saved')); };
+    $$('.roleSel').forEach(s => s.onchange = async () => { const m = { ...(plMeta('roles', {}) || {}) }; if (s.value === 'auto') delete m[s.dataset.id]; else m[s.dataset.id] = s.value; try { await setMeta('roles', m); toast(t('saved')); render(); } catch (e) { toast(e.message, true); } });
+  });
+  return h;
+}
+ACT.reload = async () => { try { toast(t('loading')); await subscribeAll(); render(); toast(t('loadedAt', { t: (D.loadedAt || '').slice(0, 16).replace('T', ' ') })); } catch (e) { toast(e.message, true); } };
+/* ---------- modal ---------- */
+function openModal({ title, body, foot, wide }) {
+  closeModal(); const bg = document.createElement('div'); bg.className = 'mbg';
+  bg.innerHTML = `<div class="modal ${wide ? 'wide' : ''}"><div class="modal-h"><h3>${title}</h3><button class="x" data-act="closeModal">×</button></div><div class="modal-b">${body}</div>${foot ? `<div class="modal-f">${foot}</div>` : ''}</div>`;
+  bg.addEventListener('mousedown', e => { if (e.target === bg) closeModal(); });
+  $('#modal-root').appendChild(bg); return bg;
+}
+function closeModal() { $('#modal-root').innerHTML = ''; }
+ACT.closeModal = () => closeModal();
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+/* ---------- auth (cloud) ---------- */
+const MS_ICON = '<svg width="14" height="14" viewBox="0 0 21 21" style="vertical-align:-2px"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>';
+function gate(state, msg) {
+  let g = $('#gate'); if (state === 'ok') { if (g) g.remove(); return; }
+  if (!g) { g = document.createElement('div'); g.id = 'gate'; document.body.appendChild(g); }
+  g.innerHTML = `<div class="gate-card"><div class="logo" style="margin:0 auto 14px;width:46px;height:46px">P&amp;L</div><h2>${t('gateTitle')}</h2>
+    ${state === 'init' ? `<p><span class="spin"></span> ${t('loading')}</p>` : ''}
+    ${state === 'login' ? `<p>${t('gateSub')}</p>${location.protocol === 'file:' ? `<div class="errbox" style="text-align:left">${LANG === 'ko' ? '파일을 PC에서 직접 연 상태(file://)에서는 Microsoft 로그인이 되지 않습니다. GitHub Pages 주소(https://yt9495.github.io/…)로 열어주세요.' : 'Microsoft sign-in does not work when the file is opened from disk (file://). Open it from the GitHub Pages address.'}</div>` : ''}<button class="btn pri" id="gIn" style="padding:11px 20px">${MS_ICON} ${t('signIn')}</button><div id="gErr" class="errbox" style="display:none;text-align:left;margin-top:12px"></div>` : ''}
+    ${state === 'denied' ? `<div class="errbox" style="text-align:left"><b>${t('denied')}</b><br>${t('deniedSub')}<br>${esc(AUTH.email)}</div><button class="btn" id="gOut">${t('signOut')}</button>` : ''}
+    ${state === 'error' ? `<div class="errbox" style="text-align:left">${esc(msg || '')}</div><button class="btn" id="gOut">${t('signOut')}</button>` : ''}
+    <div class="copy" style="margin-top:20px">© 2025–2026 Young Tai Kang. All rights reserved.</div></div>`;
+  if ($('#gIn')) $('#gIn').onclick = async () => { const p = new firebase.auth.OAuthProvider('microsoft.com'); p.setCustomParameters({ tenant: CFG.msTenant || 'organizations', prompt: 'select_account' }); p.addScope('User.Read'); try { await firebase.auth().signInWithPopup(p); } catch (e) { if (/popup-closed|cancelled/.test(e.code || '')) return; const g = $('#gErr'); const hint = e.code === 'auth/unauthorized-domain' ? (LANG === 'ko' ? ' → Firebase 콘솔 › Authentication › 설정 › 승인된 도메인에 ' + location.hostname + ' 추가 필요' : ' → add ' + location.hostname + ' to Firebase Authentication › Authorized domains') : e.code === 'auth/popup-blocked' ? (LANG === 'ko' ? ' → 브라우저 팝업 차단 해제 후 다시 시도' : ' → allow pop-ups and retry') : ''; if (g) { g.style.display = ''; g.textContent = `${e.code || ''} ${e.message || ''}${hint}`; } else toast(e.message, true); } };
+  if ($('#gOut')) $('#gOut').onclick = () => firebase.auth().signOut();
+}
+function cloudBoot() {
+  firebase.initializeApp(CFG.firebase); gate('init');
+  firebase.auth().onAuthStateChanged(async u => {
+    if (!u) { AUTH.ok = false; SUBS.splice(0).forEach(x => x()); gate('login'); return; }
+    gate('init');
+    AUTH.email = (u.email || (u.providerData[0] || {}).email || '').toLowerCase(); AUTH.name = u.displayName || AUTH.email;
+    try {
+      const ok = (CFG.allowedEmails || []).map(x => x.toLowerCase()).includes(AUTH.email);
+      if (!ok) { AUTH.ok = false; gate('denied'); return; }
+      await subscribeAll(); AUTH.ok = true; gate('ok'); render();
+    } catch (e) { console.error(e); gate('error', e.message); }
+  });
+}
+
+/* ---------- router ---------- */
+const NAV = [['pl', '◧'], ['costs', '$'], ['kg', '⚖'], ['adj', '±'], ['settings', '⚙']];
+function renderNav() {
+  const cur = (location.hash.slice(1) || 'pl');
+  let kgMiss = 0, rateMiss = 0; try { if (LAST) { kgMiss = LAST.res.ck.kg.length; rateMiss = LAST.res.ck.rate.length; } } catch { }
+  $('#navlinks').innerHTML = NAV.map(([k, ic]) => `<a href="#${k}" class="${cur === k ? 'on' : ''}"><span class="ico">${ic}</span><span class="t">${t(k)}</span>${k === 'kg' && kgMiss ? `<span class="cnt">${kgMiss}</span>` : ''}${k === 'costs' && rateMiss ? `<span class="cnt">${rateMiss}</span>` : ''}</a>`).join('');
+  $$('.lang-toggle button').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
+  $('#brandSub').textContent = t('brandSub');
+  $('#who').innerHTML = AUTH.email ? `👤 ${esc(AUTH.name)} <button class="btn sm ghost" id="btnOut">${t('signOut')}</button>` : '';
+  $('#dataInfo').textContent = D.loadedAt ? t('loadedAt', { t: D.loadedAt.slice(0, 16).replace('T', ' ') }) : '';
+  const bo = $('#btnOut'); if (bo) bo.onclick = () => firebase.auth().signOut();
+}
+function render() {
+  Object.values(CH).forEach(c => c && c.destroy && c.destroy()); CH = {};
+  if (!AUTH.ok) return;
+  const view = (location.hash.slice(1) || 'pl');
+  const fn = { pl: vPL, costs: vCosts, kg: vKg, adj: vAdj, settings: vSettings }[view] || vPL;
+  $('#view').innerHTML = fn();
+  if (view !== 'pl' && !LAST) { try { const r = periodRange(); LAST = { r, res: computePL(r.from, r.to), st: null }; } catch { } }
+  renderNav();
+}
+document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || !ACT[el.dataset.act]) return; e.preventDefault(); ACT[el.dataset.act](el, e); });
+$$('.lang-toggle button').forEach(b => b.onclick = () => { LANG = b.dataset.lang; localStorage.setItem('pl.lang', LANG); document.documentElement.lang = LANG; render(); });
+window.addEventListener('hashchange', () => { closeModal(); window.scrollTo(0, 0); render(); });
+window.addEventListener('unhandledrejection', e => toast((e.reason && e.reason.message) || String(e.reason), true));
+(async function init() {
+  document.documentElement.lang = LANG;
+  if (!window.firebase || !CFG.firebase || !CFG.firebase.apiKey) { $('#view').innerHTML = `<div class="errbox">Firebase ${LANG === 'ko' ? '설정 또는 SDK 로드 실패' : 'config or SDK missing'}</div>`; return; }
+  cloudBoot();
+})();
+</script>
+</body>
+</html>
