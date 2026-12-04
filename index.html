@@ -259,6 +259,7 @@ const L = {
   fc_aOpex: ['Operating costs', '운영비 가정'], fc_n: ['Average over (months)', '평균 기간 (개월)'], fc_win: ['Window', '기준 기간'], fc_varL: ['Outbound freight (824)', '출하 운송비 (824)'], fc_ofRev: ['of sales', '매출 대비'],
   fc_avgNote: ['Averages leave out recurring-type AP charges (payroll, rent, …) — those come from the recurring templates below.', '평균에서는 정기 지출성 AP(급여·렌트 등)를 빼고, 아래 정기 지출 템플릿으로 따로 반영합니다.'],
   fc_avgOthL: ['Other production costs, monthly avg (excl. recurring)', '기타 제조원가 월평균 (정기 지출 제외)'], fc_avgSgaL: ['SG&A, monthly avg (excl. recurring)', '판관비 월평균 (정기 지출 제외)'],
+  fc_zeroT: ['Goods cost is missing — forecast profit is overstated', '상품 원가 누락 — 예측 이익이 실제보다 크게 나옵니다'], fc_zero: ['No cost for {x}. Log in to the inventory ledger (Google) or enter $/kg in the cost table below.', '{x}의 원가가 0으로 계산됐습니다. 수불부(Google)에 로그인하거나 아래 원가 표에 $/kg을 입력하세요.'],
   fc_fixedT: ['Recurring templates (AP)', '정기 지출 템플릿 (AP)'], fc_perMo: ['per month', '월 환산'], fc_from: ['from', '시작'],
   fq_monthly: ['monthly', '매월'], fq_weekly: ['weekly', '매주'], fq_biweekly: ['bi-weekly', '격주'], fq_quarterly: ['quarterly', '분기'], fq_semiannual: ['semi-annual', '반기'], fq_annual: ['annual', '매년'],
   fc_dash: ['Actual + forecast operating profit', '실적 + 예측 영업이익'], fc_more: ['Forecast details →', '예측 상세 →'],
@@ -743,7 +744,7 @@ function vDash() {
   if (chips.length) h += `<div class="chips">${chips.join('')}</div>`;
   h += `<div class="kpis">${kpi(t('revenue'), st.rev, PAL[0])}${kpi(t('cogs'), st.cogs, PAL[1], { share: 1, costLike: 1 })}${kpi(t('gp'), st.gp, PAL[2], { marginOf: 1, sign: 1 })}${kpi(t('sga'), st.sga, PAL[3], { share: 1, costLike: 1 })}${kpi(t('op'), st.op, PAL[6], { marginOf: 1, sign: 1, hero: 1 })}</div>`;
   h += `<div class="grid-a">${card(t('d_trend'), 'chTrend', t('d_trendSub'), 'span2', 320)}${card(t('d_bridge'), 'chBridge', `${r.from} ~ ${res.to}`, '', 320)}</div>`;
-  h += `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>${t('fc_dash')}</h3><span class="sp"></span>${fcLegend()}<a class="btn sm" href="#fcst" style="margin-left:10px;text-decoration:none">${t('fc_more')}</a></div><div class="card-b"><div class="chart-box" style="height:280px"><canvas id="chDFc"></canvas></div></div></div>`;
+  h += `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>${t('fc_dash')}</h3>${LED.status !== 'ok' ? `<span class="chip e" style="margin-left:8px">${t('fc_zeroT')}</span>` : ''}<span class="sp"></span>${fcLegend()}<a class="btn sm" href="#fcst" style="margin-left:10px;text-decoration:none">${t('fc_more')}</a></div><div class="card-b"><div class="chart-box" style="height:280px"><canvas id="chDFc"></canvas></div></div></div>`;
   h += `<div class="grid-b">${card(t('d_margin'), 'chMargin', '', '', 260)}${card(t('d_cost'), 'chCost', t('d_costSub'), '', 260)}</div>`;
   h += `<div class="grid-b">${card(t('d_prodM'), 'chProdM', '', '', 280)}${card(t('d_prodShare'), 'chProd', '', '', 280)}</div>`;
   h += `<div class="grid-b">${card(t('d_sgaTop'), 'chSga', t('d_click'), '', 300)}${card(t('d_othTop'), 'chOth', t('d_click'), '', 300)}</div>`;
@@ -853,7 +854,7 @@ function computeFcst(S = fcSettings()) {
   const rows = new Map();
   const R = (key, label, opt = {}) => { if (!rows.has(key)) rows.set(key, { key, label, m: {}, total: 0, items: [], ...opt }); return rows.get(key); };
   const add = (key, label, mo, amount, item, opt) => { if (!amount) return; const r = R(key, label, opt); r.m[mo] = r2((r.m[mo] || 0) + amount); r.total = r2(r.total + amount); if (item) r.items.push({ ...item, date: mo + '-01', amount: r2(amount) }); };
-  const ck = { noPrice: [], noCost: [], unit: [] };
+  const ck = { noPrice: [], noCost: [], unit: [], zero: [] };
   /* --- reference window: last N full months --- */
   const wFromM = addMonths(cur, -S.n), wToM = addMonths(cur, -1);
   const wFrom = wFromM + '-01', wTo = monthEnd(+wToM.slice(0, 4), +wToM.slice(5, 7));
@@ -888,7 +889,7 @@ function computeFcst(S = fcSettings()) {
     else if (price > 20) { c = rev * fbRatio; L.src = 'ratio'; L.avg = price * fbRatio; if (!ck.unit.includes(lk)) ck.unit.push(lk); }
     else if (u) { c = q * u.avg; L.src = 'ledger'; L.avg = u.avg; L.asOf = u.asOf; }
     else { c = rev * fbRatio; L.src = 'ratio'; L.avg = price * fbRatio; if (!ck.noCost.includes(lk)) ck.noCost.push(lk); }
-    L.cost += c;
+    L.cost += c; if (!c && rev > 0 && !ck.zero.includes(lk)) ck.zero.push(lk);
     add('cogs.mat.' + code, prodLabel(code), mo, c, { ...it, memo: `${num(q)} × $${(c / q).toFixed(4)}` }, { prod: code });
   }
   /* --- fixed: AP recurring templates --- */
@@ -964,6 +965,7 @@ function vFcst() {
   if (fc.ck.unit.length) chips.push(`<span class="chip w">${t('fc_ckUnit', { x: fc.ck.unit.map(k => k.replace('|', ' ') + '%').join(', ') })}</span>`);
   if (fc.ck.noPrice.length) chips.push(`<span class="chip w">${t('fc_ckPrice', { n: fc.ck.noPrice.length, x: [...new Set(fc.ck.noPrice.map(x => x.lk.replace('|', ' ') + '% ' + x.customer))].join(', ') })}</span>`);
   if (chips.length) h += `<div class="chips">${chips.join('')}</div>`;
+  if (fc.ck.zero.length) h += `<div class="errbox" style="margin-bottom:14px;font-size:13px"><b>${t('fc_zeroT')}</b><br>${t('fc_zero', { x: fc.ck.zero.map(k => k.replace('|', ' ') + '%').join(', ') })} ${LED.status === 'login' || LED.status === 'err' ? `<button class="btn sm pri" data-act="ledLogin" style="margin-left:6px">${t('ledLogin')}</button>` : ''}</div>`;
   /* KPIs */
   const pc = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '–';
   const yr = cur.slice(0, 4), ny = String(+yr + 1);
@@ -972,8 +974,8 @@ function vFcst() {
   const tile = (l, v, s, cls = '') => `<div class="card kpi2 ${cls}"><div class="l">${l}</div><div class="v ${v < 0 ? 'neg' : ''}">${money(v)}</div><div class="s">${s}</div></div>`;
   h += `<div class="kpis">
     ${tile(t('fc_kRev', { n: S.h }), stF.rev.total, `${monLabel(fcMonths[0])} ~ ${monLabel(fcMonths[fcMonths.length - 1])}`)}
-    ${tile(t('fc_kGp', { n: S.h }), stF.gp.total, `${t('margin')} <b>${pc(stF.gp.total, stF.rev.total)}</b>`)}
-    ${tile(t('fc_kOp', { n: S.h }), stF.op.total, `${t('margin')} <b>${pc(stF.op.total, stF.rev.total)}</b> · ${t('fc_perM')} ${money(stF.op.total / S.h)}`, 'hero')}
+    ${tile(t('fc_kGp', { n: S.h }) + (fc.ck.zero.length ? ' ⚠' : ''), stF.gp.total, `${t('margin')} <b>${pc(stF.gp.total, stF.rev.total)}</b>`)}
+    ${tile(t('fc_kOp', { n: S.h }) + (fc.ck.zero.length ? ' ⚠' : ''), stF.op.total, `${t('margin')} <b>${pc(stF.op.total, stF.rev.total)}</b> · ${t('fc_perM')} ${money(stF.op.total / S.h)}`, 'hero')}
     ${tile(t('fc_kY', { y: yr }), sumY('op', yr), `${t('revenue')} ${money(sumY('rev', yr))} · ${t('margin')} <b>${pc(sumY('op', yr), sumY('rev', yr))}</b><br><span class="muted">${t('fc_yNote', { a: actMonths.length, f: fcMonths.filter(m => m.startsWith(yr)).length })}</span>`)}
     ${nyN ? tile(t('fc_kY', { y: ny }) + (nyN < 12 ? ` (${nyN}${LANG === 'ko' ? '개월' : 'm'})` : ''), sumY('op', ny), `${t('revenue')} ${money(sumY('rev', ny))} · ${t('margin')} <b>${pc(sumY('op', ny), sumY('rev', ny))}</b>`) : ''}
   </div>`;
