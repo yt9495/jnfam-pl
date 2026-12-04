@@ -22,7 +22,16 @@ window.PL_CONFIG = {
   },
   msTenant: "9e2f9e87-0f8e-4b71-87d4-c0b36430e0a6",   // JNFAM (jnfam.onmicrosoft.com)
   allowedEmails: ["ytkang@jnfam.onmicrosoft.com"],     // only these accounts can open this app
-  apPrefix: "", arPrefix: "ar_", plPrefix: "pl_"
+  apPrefix: "", arPrefix: "ar_", plPrefix: "pl_",
+  /* 수불부 (Inventory Ledger) — separate Firebase project, Google sign-in. Read only. */
+  ledger: {
+    apiKey: "AIzaSyDB1-k-Xp98Sw3mx2AM3AxROo-Y4_4FZoY",
+    authDomain: "jnfam-ledger.firebaseapp.com",
+    projectId: "jnfam-ledger",
+    storageBucket: "jnfam-ledger.firebasestorage.app",
+    messagingSenderId: "656610691213",
+    appId: "1:656610691213:web:1d03f91bd8dd36b2283ac4"
+  }
 };
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
@@ -172,6 +181,7 @@ table.t tfoot td{font-weight:700;background:var(--surface-2)}
    Assets, loans → excluded. Manual adjustments (depreciation etc.) per month.
    ===================================================================== */
 const CFG = window.PL_CONFIG || {};
+const ACT = {};
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -235,6 +245,20 @@ const L = {
   apBackup: ['AP backup (JSON)', 'AP 백업 (JSON)'], arBackup: ['AR backup (JSON)', 'AR 백업 (JSON)'], loaded: ['Loaded', '불러옴'], notLoaded: ['Not loaded', '없음'],
   howTitle: ['How it is calculated', '계산 방식'], qtrLbl: ['Q{q} {y}', '{y} {q}분기'],
   matTotal: ['Material + freight (applied)', '물질+운송 (적용)'], kgSold: ['kg sold', '판매 kg'],
+  basis_ledger: ['Inventory ledger (COGS)', '수불부 출고원가'],
+  ledCogs: ['Cost of goods sold (inventory ledger)', '상품 매출원가 (수불부 출고원가)'],
+  ledNote: ['Cost basis "Inventory ledger": COGS = kg shipped × monthly weighted-average cost from the inventory ledger (purchase + ocean freight + customs + duty + inland freight + other). Material and inbound freight/duty AP invoices are not expensed — they sit in inventory until sold.', '원가 기준 "수불부 출고원가": 매출원가 = 수불부 출고 kg × 월별 총평균 단가 (매입가 + 해상운임 + 통관비 + 관세 + 입고 운송비 + 기타, 수불부 회계 기준). 물질·입고 운송·관세 AP 인보이스는 팔릴 때까지 재고로 남으므로 비용에 넣지 않습니다.'],
+  ledLogin: ['Sign in to the inventory ledger (Google)', '수불부 Google 로그인'], ledNeed: ['The inventory ledger is not connected — COGS cannot be calculated. Sign in with the Google account allowed in the inventory ledger.', '수불부가 연결되지 않아 매출원가를 계산할 수 없습니다. 수불부에 허용된 Google 계정으로 로그인하세요.'],
+  ledLoading: ['Loading inventory ledger…', '수불부 불러오는 중…'], ledErr: ['Inventory ledger error: {e}', '수불부 오류: {e}'],
+  ledLast: ['Inventory ledger shipments only up to {d} — later sales have no COGS yet', '수불부 출고가 {d}까지만 등록됨 — 그 이후 매출은 매출원가가 비어 있음'],
+  ledSalesDiff: ['Chemical sales: AR {a} vs inventory ledger {b} (diff {c}) — check missing shipments/invoices', '화학물질 매출: AR {a} vs 수불부 출고금액 {b} (차이 {c}) — 출고·인보이스 누락 확인'],
+  ledEst: ['{n} inbound lots use estimated freight/duty in the ledger', '수불부 입고 {n}건이 운임·관세 추정치로 원가 계산 중'],
+  ledEndInv: ['Ending inventory (ledger, goods)', '기말 상품재고 (수불부)'], ledPurch: ['Material + freight/duty AP (not expensed)', '물질·운송·관세 AP (재고로 처리)'],
+  ledConnected: ['Inventory ledger: {e}', '수불부 연결: {e}'], ledOut: ['Sign out of ledger', '수불부 로그아웃'],
+  basis: ['Cost basis', '원가 기준'], basis_ap: ['AP invoices as received', 'AP 인보이스 그대로'], basis_kg: ['kg × unit cost', '판매 kg × 단가'],
+  matAp: ['Material purchases (AP invoices)', '물질 매입 (AP 인보이스)'], frtAp: ['Freight · duty (AP invoices)', '운송·관세 (AP 인보이스)'],
+  apNote: ['Cost basis "AP invoices as received": material, freight and duty are cost in the month of the AP invoice. Months with large stock arrivals show lower profit, months that sell from stock show higher.', '원가 기준 "AP 인보이스 그대로": 물질·운송·관세를 AP 인보이스 일자에 원가로 잡습니다. 물량이 많이 들어온 달은 이익이 낮게, 재고로 판 달은 높게 보입니다.'],
+  kgNote: ['Cost basis "kg × unit cost": sales without kg or unit cost get no material cost, so profit is overstated until they are filled in.', '원가 기준 "판매 kg × 단가": kg이나 단가가 없는 매출은 물질 원가가 0으로 잡혀 이익이 실제보다 크게 나옵니다. 아래 확인 필요 항목을 채워야 맞습니다.'],
 };
 let LANG = localStorage.getItem('pl.lang') === 'en' ? 'en' : 'ko';
 const t = (k, v) => { let s = (L[k] || [k, k])[LANG === 'ko' ? 1 : 0]; if (v) for (const x in v) s = s.split('{' + x + '}').join(v[x]); return s; };
@@ -322,6 +346,74 @@ function scheduleRender() {
   }, 400);
 }
 
+/* =====================================================================
+   수불부 (Inventory Ledger) — read-only link to project jnfam-ledger.
+   COGS uses the ledger's own accounting basis ("운송비·기타 포함 (회계 기준)")
+   and monthly weighted average (월별 총평균, carried forward month to month).
+   ===================================================================== */
+const LED = { status: 'init', err: '', email: '', inbound: [], outbound: [], config: {}, app: null, subs: [], cache: null };
+function ledgerBoot() {
+  if (!CFG.ledger || !CFG.ledger.apiKey) { LED.status = 'off'; return; }
+  try {
+    LED.app = firebase.apps.find(a => a.name === 'ledger') || firebase.initializeApp(CFG.ledger, 'ledger');
+    LED.app.auth().onAuthStateChanged(u => {
+      LED.subs.splice(0).forEach(x => x());
+      if (!u) { LED.status = 'login'; LED.email = ''; scheduleRender(); return; }
+      LED.email = u.email || ''; LED.status = 'loading'; scheduleRender();
+      const db = LED.app.firestore(); let got = 0;
+      const done = () => { if (++got >= 3) { LED.status = 'ok'; } LED.cache = null; scheduleRender(); };
+      const fail = e => { LED.status = 'err'; LED.err = e.code === 'permission-denied' ? (LANG === 'ko' ? `이 Google 계정(${LED.email})은 수불부 접근 권한이 없습니다` : `${LED.email} has no access to the ledger`) : (e.message || String(e)); scheduleRender(); };
+      ['inbound', 'outbound'].forEach(c => LED.subs.push(db.collection(c).onSnapshot(sn => { LED[c] = sn.docs.map(d => ({ id: d.id, ...d.data() })); done(); }, fail)));
+      LED.subs.push(db.collection('config').doc('app').onSnapshot(d => { LED.config = d.exists ? d.data() : {}; done(); }, fail));
+    });
+  } catch (e) { LED.status = 'err'; LED.err = e.message; }
+}
+ACT.ledLogin = async () => { try { const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); await LED.app.auth().signInWithPopup(p); } catch (e) { if (!/popup-closed|cancelled/.test(e.code || '')) toast(e.message, true); } };
+ACT.ledLogout = async () => { try { await LED.app.auth().signOut(); } catch { } };
+/* --- same rules as the ledger app --- */
+const LB_START = '2026-01-01';
+const LDEF_COST = { freight: 11500, duty: { HF: 0, HNO3: 0.125, HCl: 0.125 } };
+const lds = v => (typeof v === 'string') ? v : '';
+const lCostDef = () => LED.config.costDefaults || LDEF_COST;
+const lCostSt = (r, f) => { const s = r[f + 'Src']; if (s === 'actual' || s === 'default') return s; return (+r[f] > 0) ? 'actual' : 'missing'; };
+const lDutyRate = item => { const v = (lCostDef().duty || {})[item]; return (v === '' || v == null || isNaN(+v)) ? null : +v; };
+const lEffFreight = r => lCostSt(r, 'freight') === 'missing' ? (+lCostDef().freight || 0) : (+r.freight || 0);
+const lEffDuty = r => { if (lCostSt(r, 'duty') !== 'missing') return +r.duty || 0; const t0 = lDutyRate(r.item); return t0 == null ? 0 : Math.round((+r.amount || 0) * t0 * 100) / 100; };
+const lInvCost = r => (+r.amount || 0) + lEffFreight(r) + (+r.cc || 0) + lEffDuty(r) + (+r.trucking || 0) + (+r.etc || 0);   // 회계 기준 (full)
+const lArrD = r => r.invType === '상품' ? (lds(r.plantEta) || lds(r.eta) || lds(r.etd) || LB_START) : '';
+const lOutD = r => lds(r.date) || todayStr();
+/* per shipment cost: [{date, item, purity, qty, cost, sales, buyer, id}] + month-end goods inventory */
+function ledgerBook() {
+  if (LED.cache) return LED.cache;
+  const groups = new Map(); const key = r => r.item + '|' + (+r.purity);
+  const g = k => { if (!groups.has(k)) groups.set(k, { ins: [], outs: [], beg: { q: 0, a: 0 } }); return groups.get(k); };
+  (LED.config.beginning || []).forEach(b => { const x = g(key(b)); x.beg.q += +b.qty || 0; x.beg.a += +b.amt || 0; });
+  LED.inbound.forEach(r => { if (r.invType === '상품' && lArrD(r) >= LB_START && r.item) g(key(r)).ins.push(r); });
+  LED.outbound.forEach(r => { if (r.category !== '충전' && r.item) g(key(r)).outs.push(r); });
+  const ships = []; const endByMonth = new Map();   // 'YYYY-MM' -> goods value at month end (only months with activity per group; carried)
+  const monthsAll = new Set();
+  const perGroup = [];
+  for (const [k, x] of groups) {
+    const byM = new Map(); const slot = m => { if (!byM.has(m)) byM.set(m, { ins: [], outs: [] }); return byM.get(m); };
+    x.ins.forEach(r => slot(lArrD(r).slice(0, 7)).ins.push(r)); x.outs.forEach(r => slot(lOutD(r).slice(0, 7)).outs.push(r));
+    let q = x.beg.q, a = x.beg.a, last = q > 0 ? a / q : 0; const ends = [];
+    for (const m of [...byM.keys()].sort()) {
+      const { ins, outs } = byM.get(m); const inQ = ins.reduce((s, r) => s + (+r.qty || 0), 0), inA = ins.reduce((s, r) => s + lInvCost(r), 0);
+      const dq = q + inQ; const avg = dq > 0 ? (a + inA) / dq : last; last = avg;
+      let outQ = 0, outC = 0;
+      outs.forEach(r => { const c = r2((+r.qty || 0) * avg); outQ += (+r.qty || 0); outC += c; ships.push({ id: r.id, date: lOutD(r), item: r.item, purity: +r.purity, qty: +r.qty || 0, cost: c, sales: +r.amount || 0, buyer: r.buyer || '', avg }); });
+      q = dq - outQ; a = a + inA - outC; ends.push([m, a, q]); monthsAll.add(m);
+    }
+    perGroup.push({ k, beg: x.beg, ends });
+  }
+  /* goods value at end of a month = each group's last value on/before that month */
+  const endAt = ym => perGroup.reduce((s, pg) => { let v = pg.beg.a; for (const [m, a] of pg.ends) if (m <= ym) v = a; return s + v; }, 0);
+  const lastShip = LED.outbound.filter(r => r.category !== '충전').map(r => lds(r.date)).filter(Boolean).sort().pop() || '';
+  const est = LED.inbound.filter(r => (r.invType === '상품' || r.invType === '미착품') && (lCostSt(r, 'freight') !== 'actual' || lCostSt(r, 'duty') !== 'actual')).length;
+  LED.cache = { ships, endAt, lastShip, est };
+  return LED.cache;
+}
+
 /* ---------- AR: sales lines and kg ---------- */
 const salesOf = i => (i.salesAmount != null && i.salesAmount !== '' ? +i.salesAmount : +i.amount || 0);
 const invLines = i => (i.lines && i.lines.length) ? i.lines : [{ memo: i.memo, amount: +i.amount || 0, product: i.product || productOf((i.memo || '') + ' ' + (i.invoiceNo || '')) }];
@@ -400,13 +492,14 @@ const colLabel = c => c === 'T' ? t('total') : /Q/.test(c) ? t('qtrLbl', { y: c.
 /* =====================================================================
    P&L engine
    ===================================================================== */
-function computePL(from, to) {
+function computePL(from, to, basis) {
+  basis = basis || plMeta('cogsBasis', 'ledger');
   const today = todayStr(); const end = minD(to, today);
   const inP = d => !!d && d >= from && d <= end;
   const rows = new Map();
   const R = (key, label, opt = {}) => { if (!rows.has(key)) rows.set(key, { key, label, m: {}, total: 0, items: [], ...opt }); return rows.get(key); };
   const add = (key, label, date, amount, item, opt) => { if (!amount) return; const r = R(key, label, opt); const mo = date.slice(0, 7); r.m[mo] = r2((r.m[mo] || 0) + amount); r.total = r2(r.total + amount); if (item) r.items.push({ ...item, date, amount: r2(amount) }); };
-  const ck = { kg: [], rate: [], unassigned: [], variable: [], future: to > today };
+  const ck = { kg: [], rate: [], unassigned: [], variable: [], future: to > today, led: null };
   const dutyMode = plMeta('dutyMode', 'cogs');
   const kgSold = {};
   /* --- AR: revenue, kg-based material & freight cost --- */
@@ -421,6 +514,7 @@ function computePL(from, to) {
     }
     const lines = salesLines(i); const byP = {};
     for (const l of lines) { add('rev.' + (l.product || ''), prodLabel(l.product), i.invoiceDate, l.amount, it, { prod: l.product || '' }); byP[l.product || ''] = r2((byP[l.product || ''] || 0) + l.amount); }
+    if (basis !== 'kg') continue;
     const kg = kgOf(i);
     for (const p of Object.keys(byP)) {
       if (!CHEM.includes(p) || byP[p] <= 0) continue;
@@ -441,8 +535,8 @@ function computePL(from, to) {
     const it = { src: 'AP', party: v?.name || '—', no: i.invoiceNo || '', memo: i.memo || '', ref: i.id };
     const amt = +i.amount || 0;
     if (i.source === 'recurring' && i.needsReview) ck.variable.push(i);
-    if (role === 'material') { add('ref.matA', t('matActual'), i.invoiceDate, amt, it); continue; }
-    if (role === 'freight') { add('ref.frtA', t('frtActual'), i.invoiceDate, amt, it); continue; }
+    if (role === 'material') { if (basis !== 'ap') add('ref.matA', t('matActual'), i.invoiceDate, amt, it); else add('cogs.mat.ap', t('matAp'), i.invoiceDate, amt, it); continue; }
+    if (role === 'freight') { if (basis !== 'ap') add('ref.frtA', t('frtActual'), i.invoiceDate, amt, it); else add('cogs.frt', t('frtAp'), i.invoiceDate, amt, it); continue; }
     if (role === 'exclude') { add('ex.' + (v?.id || 'x'), v?.name || '—', i.invoiceDate, amt, it); continue; }
     const code = String(i.accountCode || v?.accountCode || '');
     const cat = code ? accCategory(code) : 'none';
@@ -450,6 +544,17 @@ function computePL(from, to) {
     else if (cat === 'sga') add('sga.' + code, accLabel(code), i.invoiceDate, amt, it, { code });
     else if (cat === 'asset') add('ex.a' + code, accLabel(code), i.invoiceDate, amt, it, { code });
     else { add('sga.none', t('unassigned'), i.invoiceDate, amt, it); ck.unassigned.push(i); }
+  }
+  /* --- inventory ledger COGS --- */
+  if (basis === 'ledger' && LED.status === 'ok') {
+    const lb = ledgerBook(); let ledSales = 0, arChem = 0;
+    for (const x of lb.ships) {
+      if (!inP(x.date)) continue;
+      add('cogs.mat.' + x.item, x.item, x.date, x.cost, { src: '수불부', party: x.buyer, no: '', memo: `${num(x.qty)} kg × $${x.avg.toFixed(4)}` }, { prod: x.item });
+      ledSales += x.sales;
+    }
+    for (const r of rows.values()) if (r.key.startsWith('rev.') && CHEM.includes(r.prod)) arChem += r.total;
+    ck.led = { lastShip: lb.lastShip, est: lb.est, ledSales: r2(ledSales), arChem: r2(arChem), endInv: r2(lb.endAt(end.slice(0, 7))) };
   }
   /* --- AP payment fees (card fee, late fee) --- */
   for (const p of D.ap.payments) {
@@ -463,7 +568,7 @@ function computePL(from, to) {
     const k = (a.type === 'cogs' ? 'cogs.adj.' : a.type === 'other' ? 'oth.adj.' : 'sga.adj.') + normKey(a.label);
     add(k, a.label, d, +a.amount || 0, { src: t('adj'), party: '', no: '', memo: a.memo || '' });
   }
-  return { rows, ck, from, to: end, kgSold };
+  return { rows, ck, from, to: end, kgSold, basis };
 }
 /* assemble the statement: sections, groups, totals */
 function statement(res) {
@@ -474,8 +579,8 @@ function statement(res) {
   const ordP = (a, b) => (PRODUCTS.indexOf(a.prod) + 1 || 99) - (PRODUCTS.indexOf(b.prod) + 1 || 99);
   const byCode = (a, b) => String(a.code || 'zzz').localeCompare(String(b.code || 'zzz'));
   const rev = mk('rev', t('revenue'), pick('rev.').sort(ordP), 'sec');
-  const mat = mk('g.mat', t('matCost'), pick('cogs.mat.').sort(ordP), 'grp');
-  const frt = rows.get('cogs.frt') || { key: 'cogs.frt', label: t('frtCost'), m: {}, total: 0, items: [] };
+  const mat = mk('g.mat', res.basis === 'kg' ? t('matCost') : res.basis === 'ledger' ? t('ledCogs') : t('matAp'), pick('cogs.mat.').sort(ordP), 'grp');
+  const frt = rows.get('cogs.frt') || { key: 'cogs.frt', label: res.basis === 'kg' ? t('frtCost') : t('frtAp'), m: {}, total: 0, items: [] };
   const duty = rows.get('cogs.duty');
   const oth = mk('g.oth', t('otherCogs'), pick('cogs.o.').sort(byCode), 'grp');
   const cadj = mk('g.cadj', t('adjRow'), pick('cogs.adj.'), 'grp');
@@ -512,6 +617,7 @@ function bindPeriod() {
   const pf = $('#perFrom'); if (pf) pf.onchange = () => { UI.from = pf.value; save(); };
   const pt = $('#perTo'); if (pt) pt.onchange = () => { UI.to = pt.value; save(); };
   $$('[data-cols]').forEach(b => b.onclick = () => { UI.cols = b.dataset.cols; save(); });
+  $$('[data-basis]').forEach(b => b.onclick = async () => { try { await setMeta('cogsBasis', b.dataset.basis); render(); } catch (e) { toast(e.message, true); } });
 }
 
 /* ---------- P&L ---------- */
@@ -540,7 +646,7 @@ function vPL() {
   const blank = `<tr><td colspan="${n}" style="border:0;height:6px;background:var(--bg)"></td></tr>`;
   let body = line(st.rev, 'sec') + line(st.cogs, 'sec') + line(st.gp, 'tot') + margin(st.gp) + line(st.sga, 'sec') + line(st.op, 'tot') + margin(st.op);
   if (st.nonop.total || st.nonop.children.length) body += blank + line(st.nonop, 'sec');
-  body += blank + `<tr class="sec"><td colspan="${n}">${t('ref')}</td></tr>` + [st.ref.matA, st.mat, st.ref.matD, st.ref.frtA, st.frt, st.ref.frtD].map((x, k) => line({ ...x, label: k === 1 ? t('matCost') : k === 4 ? t('frtCost') : x.label, children: null }, 'ref', 1)).join('');
+  if (res.basis === 'kg') body += blank + `<tr class="sec"><td colspan="${n}">${t('ref')}</td></tr>` + [st.ref.matA, st.mat, st.ref.matD, st.ref.frtA, st.frt, st.ref.frtD].map((x, k) => line({ ...x, label: k === 1 ? t('matCost') : k === 4 ? t('frtCost') : x.label, children: null }, 'ref', 1)).join('');
   if (st.excl.total) body += line(st.excl, 'ref');
   // checks
   const ck = res.ck; const items = [];
@@ -550,10 +656,19 @@ function vPL() {
   if (ck.unassigned.length) items.push(`<div class="it" data-act="drill" data-k="sga.none"><span class="b w">AP</span>${t('ck_unassigned', { x: money(ck.unassigned.reduce((s, i) => s + (+i.amount || 0), 0)) + ' (' + ck.unassigned.length + ')' })}</div>`);
   if (ck.variable.length) items.push(`<div class="it"><span class="b w">≈</span>${t('ck_var', { n: ck.variable.length, x: money(ck.variable.reduce((s, i) => s + (+i.amount || 0), 0)) })}</div>`);
   if (ck.future) items.push(`<div class="it"><span class="b n">i</span>${t('ck_future')}</div>`);
+  if (res.basis === 'ledger') {
+    if (LED.status !== 'ok') items.unshift(`<div class="it" style="background:var(--bad-l);color:var(--bad)"><span class="b e">!</span>${LED.status === 'loading' || LED.status === 'init' ? t('ledLoading') : LED.status === 'err' ? esc(t('ledErr', { e: LED.err })) : t('ledNeed')} ${LED.status === 'login' || LED.status === 'err' ? `<button class="btn sm pri" data-act="ledLogin" style="margin-left:auto">${t('ledLogin')}</button>` : ''}</div>`);
+    else if (ck.led) {
+      if (ck.led.lastShip && ck.led.lastShip < res.to) items.push(`<div class="it"><span class="b w">수불부</span>${t('ledLast', { d: ck.led.lastShip })}</div>`);
+      const dif = r2(ck.led.arChem - ck.led.ledSales); if (Math.abs(dif) > Math.max(1000, ck.led.arChem * 0.03)) items.push(`<div class="it"><span class="b w">AR↔수불부</span>${t('ledSalesDiff', { a: money(ck.led.arChem), b: money(ck.led.ledSales), c: money(dif) })}</div>`);
+      if (ck.led.est) items.push(`<div class="it"><span class="b n">≈</span>${t('ledEst', { n: ck.led.est })}</div>`);
+    }
+  }
   if (!st.ref.matA.total && !D.ap.vendors.some(v => roleOf(v) === 'material')) items.push(`<div class="it" data-act="nav" data-go="settings"><span class="b w">!</span>${t('ck_noRole')} →</div>`);
   const kp = (l, v, s, cls = '') => `<div class="card kpi ${cls}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
   const pc = (a) => revT ? (a / revT * 100).toFixed(1) + '%' : '';
-  let h = pageHead(t('pl'), '', `${periodCtl(r)}<span class="seg">${['month', 'quarter', 'total'].map(c => `<button data-cols="${c}" class="${UI.cols === c ? 'on' : ''}">${t('c_' + c)}</button>`).join('')}</span><button class="btn" data-act="exportPL">⤓ ${t('exportX')}</button>`);
+  let h = pageHead(t('pl'), '', `${periodCtl(r)}<label class="chk">${t('basis')}</label><span class="seg">${['ledger', 'ap'].map(b => `<button data-basis="${b}" class="${res.basis === b ? 'on' : ''}">${t('basis_' + b)}</button>`).join('')}</span><span class="seg">${['month', 'quarter', 'total'].map(c => `<button data-cols="${c}" class="${UI.cols === c ? 'on' : ''}">${t('c_' + c)}</button>`).join('')}</span><button class="btn" data-act="exportPL">⤓ ${t('exportX')}</button>`);
+  h += `<div class="${res.basis === 'kg' ? 'warnbox' : 'infobox'}" style="font-size:12px">${t(res.basis === 'kg' ? 'kgNote' : res.basis === 'ledger' ? 'ledNote' : 'apNote')}${res.basis === 'ledger' && LED.status === 'ok' ? `<br>${t('ledConnected', { e: esc(LED.email) })} · <a class="link" data-act="ledLogout" href="#">${t('ledOut')}</a>${res.ck.led ? ` · ${t('ledEndInv')} ${res.to}: <b>${money(res.ck.led.endInv)}</b> · ${t('ledPurch')}: <b>${money(st.ref.matA.total + st.ref.frtA.total)}</b>` : ''}` : ''}</div>`;
   h += `<div class="kpis">${kp(t('revenue'), money(revT), `${r.from} ~ ${res.to}`)}${kp(t('cogs'), money(st.cogs.total), pc(st.cogs.total))}${kp(t('gp'), money(st.gp.total), t('margin') + ' ' + pc(st.gp.total), st.gp.total < 0 ? 'bad' : '')}${kp(t('sga'), money(st.sga.total), pc(st.sga.total))}${kp(t('op'), money(st.op.total), t('margin') + ' ' + pc(st.op.total), st.op.total < 0 ? 'bad' : 'good')}</div>`;
   h += `<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>${t('checks')}</h3></div><div class="card-b"><div class="checks">${items.join('') || `<div class="okbox" style="margin:0">✓ ${t('ck_none')}</div>`}</div></div></div>`;
   h += `<div class="card" style="margin-bottom:16px"><div class="tbl-wrap"><table class="t pl">${'<thead>' + head + '</thead><tbody>' + body + '</tbody>'}</table></div></div>`;
@@ -590,7 +705,6 @@ function findRow(key) {
   [st.rev, st.cogs, st.gp, st.sga, st.op, st.nonop, st.excl, st.ref.matA, st.ref.frtA, st.mat, st.frt].forEach(walk);
   return flat.find(r => r.key === key) || LAST.res.rows.get(key);
 }
-const ACT = {};
 ACT.tog = el => { const k = el.dataset.k; const cur = UI.open[k] ?? (findRow(k)?.cls === 'sec'); UI.open[k] = !cur; render(); };
 ACT.nav = el => { location.hash = el.dataset.go; };
 ACT.drill = el => {
@@ -629,7 +743,7 @@ function refWindow() {
   return { n, from: ymd(s), to: monthEnd(d.getFullYear(), d.getMonth()) };
 }
 function vCosts() {
-  const w = refWindow(); const res = computePL(w.from, w.to); const st = statement(res);
+  const w = refWindow(); const res = computePL(w.from, w.to, 'kg'); const st = statement(res);
   const kgT = CHEM.reduce((s, p) => s + (res.kgSold[p] || 0), 0);
   const frtRef = kgT ? st.ref.frtA.total / kgT : 0, matRef = kgT ? st.ref.matA.total / kgT : 0;
   let h = pageHead(t('costs'), '', `<button class="btn pri" data-act="newCost">＋ ${t('add')}</button>`);
@@ -664,7 +778,7 @@ function costModal(c) {
     <div class="f"><label>${t('frtPrice')}</label><input class="inp" type="number" step="0.0001" id="cR" value="${c.freight}"><span class="hint" id="cRef"></span></div>
     <div class="f full"><label>${t('memo')}</label><input class="inp" id="cMemo" value="${esc(c.memo || '')}"></div></div>`,
     foot: `${!isNew ? `<button class="btn danger" id="cDel">${t('del')}</button>` : ''}<span class="sp"></span><button class="btn" data-act="closeModal">${t('cancel')}</button><button class="btn pri" id="cSave">${t('save')}</button>` });
-  { const res = computePL(w.from, w.to); const st = statement(res); const kgT = CHEM.reduce((s, p) => s + (res.kgSold[p] || 0), 0); if (kgT && st.ref.frtA.total) $('#cRef').innerHTML = `${LANG === 'ko' ? '최근 AP 참고값' : 'Recent AP reference'}: <a class="link" href="#" id="cUse" style="color:var(--accent-d)">$${(st.ref.frtA.total / kgT).toFixed(4)}</a>`; const u = $('#cUse'); if (u) u.onclick = e => { e.preventDefault(); $('#cR').value = (st.ref.frtA.total / kgT).toFixed(4); }; }
+  { const res = computePL(w.from, w.to, 'kg'); const st = statement(res); const kgT = CHEM.reduce((s, p) => s + (res.kgSold[p] || 0), 0); if (kgT && st.ref.frtA.total) $('#cRef').innerHTML = `${LANG === 'ko' ? '최근 AP 참고값' : 'Recent AP reference'}: <a class="link" href="#" id="cUse" style="color:var(--accent-d)">$${(st.ref.frtA.total / kgT).toFixed(4)}</a>`; const u = $('#cUse'); if (u) u.onclick = e => { e.preventDefault(); $('#cR').value = (st.ref.frtA.total / kgT).toFixed(4); }; }
   $('#cSave').onclick = async () => {
     const d = { ...c, product: $('#cP').value, from: $('#cF').value, material: +$('#cM').value, freight: +$('#cR').value || 0, memo: $('#cMemo').value.trim() };
     if (!d.from || !(d.material > 0)) return toast(LANG === 'ko' ? '시작일과 물질 단가를 입력하세요.' : 'Enter the start date and material $/kg.', true);
@@ -802,7 +916,7 @@ function cloudBoot() {
     try {
       const ok = (CFG.allowedEmails || []).map(x => x.toLowerCase()).includes(AUTH.email);
       if (!ok) { AUTH.ok = false; gate('denied'); return; }
-      await subscribeAll(); AUTH.ok = true; gate('ok'); render();
+      await subscribeAll(); AUTH.ok = true; gate('ok'); ledgerBoot(); render();
     } catch (e) { console.error(e); gate('error', e.message); }
   });
 }
@@ -812,7 +926,7 @@ const NAV = [['pl', '◧'], ['costs', '$'], ['kg', '⚖'], ['adj', '±'], ['sett
 function renderNav() {
   const cur = (location.hash.slice(1) || 'pl');
   let kgMiss = 0, rateMiss = 0; try { if (LAST) { kgMiss = LAST.res.ck.kg.length; rateMiss = LAST.res.ck.rate.length; } } catch { }
-  $('#navlinks').innerHTML = NAV.map(([k, ic]) => `<a href="#${k}" class="${cur === k ? 'on' : ''}"><span class="ico">${ic}</span><span class="t">${t(k)}</span>${k === 'kg' && kgMiss ? `<span class="cnt">${kgMiss}</span>` : ''}${k === 'costs' && rateMiss ? `<span class="cnt">${rateMiss}</span>` : ''}</a>`).join('');
+  $('#navlinks').innerHTML = NAV.filter(([k]) => plMeta('cogsBasis', 'ledger') === 'kg' || !['costs', 'kg'].includes(k)).map(([k, ic]) => `<a href="#${k}" class="${cur === k ? 'on' : ''}"><span class="ico">${ic}</span><span class="t">${t(k)}</span>${k === 'kg' && kgMiss ? `<span class="cnt">${kgMiss}</span>` : ''}${k === 'costs' && rateMiss ? `<span class="cnt">${rateMiss}</span>` : ''}</a>`).join('');
   $$('.lang-toggle button').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
   $('#brandSub').textContent = t('brandSub');
   $('#who').innerHTML = AUTH.email ? `👤 ${esc(AUTH.name)} <button class="btn sm ghost" id="btnOut">${t('signOut')}</button>` : '';
