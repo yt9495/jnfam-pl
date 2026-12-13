@@ -682,7 +682,8 @@ function addDepreciation(add, months) {
     for (const a of faBooked()) {
       const amt = faMonthly(a, y)[m - 1] || 0; if (!amt) continue;
       const cogs = cc.includes(a.cat);
-      add(cogs ? 'cogs.dep' : 'sga.dep', cogs ? t('depCogs') : t('depSga'), mo + '-01', amt,
+      add(cogs ? 'cogs.dep' : 'sga.dep', cogs ? t('depCogs') : t('depSga'), mo, amt,   // month key works for both engines (actual slices, forecast uses it as is)
+       
         { src: t('faSrc'), party: a.cat || '', no: a.code || '', memo: `${a.name || ''} · ${mlab[a.method] || a.method || ''}` });
     }
   }
