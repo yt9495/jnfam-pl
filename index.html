@@ -296,7 +296,7 @@ const L = {
   ck_unassigned: ['AP invoices without an account: {x}', '계정 미지정 AP 인보이스: {x}'], ck_var: ['{n} variable recurring charges still estimated ({x})', '변동 정기지출 미확정(예상액) {n}건 ({x})'],
   ck_future: ['Period end is after today — charges dated after today are left out', '기간 종료일이 오늘 이후 — 오늘 이후 날짜 건은 제외'], ck_none: ['No open checks', '확인할 항목 없음'],
   ck_noRole: ['Check vendor roles in Settings (material / inbound freight)', '설정에서 업체 역할(물질 매입·입고 운송) 확인'],
-  exportX: ['Export Excel', '엑셀 내보내기'], refresh: ['Reload data', '데이터 새로고침'], loadedAt: ['Live · last update {t}', '실시간 연동 · 최근 갱신 {t}'],
+  exportX: ['Export Excel', '엑셀 내보내기'], exportedAt: ['Exported', '내보낸 시각'], xs_sum: ['Summary', '요약'], xs_trend: ['Trend', '추이'], xs_prod: ['By product', '품목별 매출'], xs_acc: ['Accounts', '계정별 비용'], xs_fc: ['Actual+Forecast', '실적+예측'], d_ofGroup: ['% of group', '그룹 내 비중'], refresh: ['Reload data', '데이터 새로고침'], loadedAt: ['Live · last update {t}', '실시간 연동 · 최근 갱신 {t}'],
   product: ['Material', '품목'], from: ['Effective from', '적용 시작일'], until: ['Until', '적용 종료'], matPrice: ['Material $/kg', '물질 단가 $/kg'], frtPrice: ['Freight·duty $/kg', '운송·관세 $/kg'], landed: ['Total $/kg', '합계 $/kg'],
   memo: ['Memo', '메모'], add: ['Add', '추가'], save: ['Save', '저장'], cancel: ['Cancel', '취소'], del: ['Delete', '삭제'], edit: ['Edit', '수정'], close: ['Close', '닫기'],
   costsSub: ['Material cost = raw material purchase price from JNF only. Freight·duty = ocean freight, inland to plant, duty, customs, demurrage.', '물질 단가 = JNF 원재료 매입가만. 운송·관세 = 해상운임·항구→회사 내륙운송·관세·통관비·체선료.'],
@@ -881,7 +881,7 @@ function vDash() {
   if (ck.led) { const dif = r2(ck.led.arChem - ck.led.ledSales); if (Math.abs(dif) > Math.max(1000, ck.led.arChem * 0.03)) chips.push(`<span class="chip w">${t('ledSalesDiff', { a: money(ck.led.arChem), b: money(ck.led.ledSales), c: money(dif) })}</span>`); }
   if (ck.unassigned.length) chips.push(`<span class="chip w click" data-act="drill" data-k="sga.none">${t('ck_unassigned', { x: money(ck.unassigned.reduce((s, i) => s + (+i.amount || 0), 0)) + ' (' + ck.unassigned.length + ')' })} →</span>`);
   if (ck.variable.length) chips.push(`<span class="chip w">${t('ck_var', { n: ck.variable.length, x: money(ck.variable.reduce((s, i) => s + (+i.amount || 0), 0)) })}</span>`);
-  const head = pageHead(t('dash'), '', `${periodCtl(r)}<span class="seg">${['ledger', 'ap'].map(b => `<button data-basis="${b}" class="${res.basis === b ? 'on' : ''}">${t('basis_' + b)}</button>`).join('')}</span><span class="seg">${['month', 'quarter'].map(c => `<button data-cols="${c}" class="${(q ? 'quarter' : 'month') === c ? 'on' : ''}">${t('c_' + c)}</button>`).join('')}</span>`);
+  const head = pageHead(t('dash'), '', `${periodCtl(r)}<span class="seg">${['ledger', 'ap'].map(b => `<button data-basis="${b}" class="${res.basis === b ? 'on' : ''}">${t('basis_' + b)}</button>`).join('')}</span><span class="seg">${['month', 'quarter'].map(c => `<button data-cols="${c}" class="${(q ? 'quarter' : 'month') === c ? 'on' : ''}">${t('c_' + c)}</button>`).join('')}</span><button class="btn" data-act="exportDash">⤓ ${t('exportX')}</button>`);
   let h = head;
   if (chips.length) h += `<div class="chips">${chips.join('')}</div>`;
   h += `<div class="kpis">${kpi(t('revenue'), st.rev, PAL[0])}${kpi(t('cogs'), st.cogs, PAL[1], { share: 1, costLike: 1 })}${kpi(t('gp'), st.gp, PAL[2], { marginOf: 1, sign: 1 })}${kpi(t('sga'), st.sga, PAL[3], { share: 1, costLike: 1 })}${kpi(t('op'), st.op, PAL[6], { marginOf: 1, sign: 1, hero: 1 })}</div>`;
@@ -1296,9 +1296,19 @@ ACT.drill = el => {
   const items = [...r.items].sort((a, b) => a.date.localeCompare(b.date));
   openModal({ title: `${esc(r.label)} · ${money(r.total)}`, wide: true, body: items.length ? `<div class="tbl-wrap" style="max-height:60vh"><table class="t"><thead><tr><th>${t('date')}</th><th>${t('src')}</th><th>${t('party')}</th><th>${t('no')}</th><th>${t('memo')}</th><th class="num">${t('amount')}</th></tr></thead><tbody>${items.map(x => `<tr><td>${x.date}</td><td><span class="b ${x.src === 'AR' ? 'a' : 'n'}">${esc(x.src)}</span></td><td class="wrap">${esc(x.party)}</td><td class="wrap">${esc(x.no)}</td><td class="wrap muted" title="${esc(x.memo)}">${esc(x.memo)}</td><td class="num">${money(x.amount, 2)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="5">${t('total')} (${items.length})</td><td class="num">${money(items.reduce((s, x) => s + x.amount, 0), 2)}</td></tr></tfoot></table></div>` : `<div class="empty">${t('noData')}</div>` });
 };
-ACT.exportPL = () => {
-  if (!LAST) return; const { r, res, st } = LAST; const months = monthKeys(r.from, res.to); const cols = [...new Set(months.map(colOf))];
-  const val = (row, c) => { if (c === 'T') return row.total; let s = 0; for (const mo of months) if (colOf(mo) === c) s += row.m[mo] || 0; return r2(s); };
+/* ---------- Excel helpers ---------- */
+const XL_COPY = '© 2025–2026 Young Tai Kang. All rights reserved. Unauthorized use, copying, modification, or distribution without the written permission of Young Tai Kang is prohibited.';
+const xPct = v => (v == null || !isFinite(v)) ? '' : { t: 'n', v: +v, z: '0.0%' };
+function xSheet(aoa, widths) {
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  for (const k in ws) if (k[0] !== '!' && ws[k].t === 'n' && !ws[k].z) ws[k].z = '#,##0;[Red]-#,##0';
+  if (widths) ws['!cols'] = widths.map(w => ({ wch: w }));
+  return ws;
+}
+/* P&L statement + Detail + Checks sheets (shared by the P&L and Dashboard exports) */
+function plSheets(wb, LASTx, months, colFn) {
+  const { r, res, st } = LASTx; const cols = [...new Set(months.map(colFn))];
+  const val = (row, c) => { if (c === 'T') return row.total; let s = 0; for (const mo of months) if (colFn(mo) === c) s += row.m[mo] || 0; return r2(s); };
   const aoa = [[`JNFAM P&L ${r.from} ~ ${res.to}`], [], ['', ...cols.map(colLabel), t('total')]];
   const put = (row, ind = '') => aoa.push([ind + row.label, ...cols.map(c => val(row, c)), row.total]);
   const sec = row => { put(row); (row.children || []).forEach(c => { put(c, '   '); (c.children || []).forEach(g => put(g, '      ')); }); };
@@ -1307,18 +1317,77 @@ ACT.exportPL = () => {
   if (st.nonop.children.length) { aoa.push([]); sec(st.nonop); }
   aoa.push([], [t('ref')]); [st.ref.matA, { ...st.mat, label: t('matCost') }, st.ref.matD, st.ref.frtA, { ...st.frt, label: t('frtCost') }, st.ref.frtD].forEach(x => put(x, '   '));
   if (st.excl.total) { aoa.push([]); sec(st.excl); }
-  const ws = XLSX.utils.aoa_to_sheet(aoa);
-  for (const k in ws) if (k[0] !== '!' && ws[k].t === 'n') ws[k].z = '#,##0;[Red]-#,##0';
-  ws['!cols'] = [{ wch: 42 }, ...cols.map(() => ({ wch: 13 })), { wch: 14 }];
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'P&L');
+  XLSX.utils.book_append_sheet(wb, xSheet(aoa, [42, ...cols.map(() => 13), 14]), 'P&L');
   const det = [['Line', 'Date', 'Source', 'Party', 'No', 'Memo', 'Amount']];
   for (const row of res.rows.values()) for (const x of row.items) det.push([row.label, x.date, x.src, x.party, x.no, x.memo, x.amount]);
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(det), 'Detail');
+  XLSX.utils.book_append_sheet(wb, xSheet(det, [30, 11, 9, 28, 14, 40, 13]), 'Detail');
   const ck = [['Check', 'Date', 'Customer/Vendor', 'Invoice', 'Material', 'Amount']];
   res.ck.kg.forEach(x => ck.push(['kg missing', x.i.invoiceDate, arV.get(x.i.vendorId)?.name || '', x.i.invoiceNo, x.p, x.sales]));
   res.ck.rate.forEach(x => ck.push(['unit cost missing', x.i.invoiceDate, arV.get(x.i.vendorId)?.name || '', x.i.invoiceNo, x.p, x.sales]));
   res.ck.unassigned.forEach(i => ck.push(['AP account missing', i.invoiceDate, apV.get(i.vendorId)?.name || '', i.invoiceNo, '', +i.amount]));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ck), 'Checks');
+  XLSX.utils.book_append_sheet(wb, xSheet(ck, [20, 11, 28, 14, 10, 13]), 'Checks');
+}
+/* ---------- Dashboard export ---------- */
+ACT.exportDash = () => {
+  if (!LAST || !window.XLSX) return;
+  const { r, res, st } = LAST; const months = monthKeys(r.from, res.to);
+  const q = UI.cols === 'quarter'; const colFn = q ? colOf : (mo => mo);
+  const keys = [...new Set(months.map(colFn))];
+  const V = (row, k) => { if (!row) return 0; let s = 0; for (const mo of months) if (colFn(mo) === k) s += row.m[mo] || 0; return r2(s); };
+  const rv = st.rev.total; const sh = v => rv ? xPct(v / rv) : '';
+  const wb = XLSX.utils.book_new();
+  // 1. Summary
+  const sum = [[`JNFAM ${t('dash')} — ${r.from} ~ ${res.to}`], [t('basis'), t('basis_' + res.basis)], [t('exportedAt'), new Date().toLocaleString()], [],
+    ['', t('total'), t('share')]];
+  [[t('revenue'), st.rev], [t('cogs'), st.cogs], [t('gp'), st.gp], [t('sga'), st.sga], [t('op'), st.op]].forEach(([l, row]) => sum.push([l, r2(row.total), sh(row.total)]));
+  if (st.dep.total) { sum.push([t('depTot'), r2(st.dep.total), sh(st.dep.total)], ['EBITDA', r2(st.ebitda.total), sh(st.ebitda.total)]); }
+  if (st.nonop.total) sum.push([t('nonOp'), r2(st.nonop.total), sh(st.nonop.total)]);
+  sum.push([], [XL_COPY]);
+  XLSX.utils.book_append_sheet(wb, xSheet(sum, [34, 16, 10]), t('xs_sum'));
+  // 2. Trend + margins + cost structure
+  const tr = [['', ...keys.map(k => /Q/.test(k) ? colLabel(k) : monLabel(k)), t('total')]];
+  const line = (l, row) => tr.push([l, ...keys.map(k => V(row, k)), r2(row ? row.total : 0)]);
+  line(t('revenue'), st.rev); line(t('cogs'), st.cogs); line(t('gp'), st.gp); line(t('sga'), st.sga); line(t('op'), st.op);
+  tr.push([t('d_totCost'), ...keys.map(k => r2(V(st.cogs, k) + V(st.sga, k))), r2(st.cogs.total + st.sga.total)]);
+  if (st.dep.total) { line(t('depTot'), st.dep); line('EBITDA', st.ebitda); }
+  const mg = (l, row) => tr.push([l, ...keys.map(k => { const v = V(st.rev, k); return v ? xPct(V(row, k) / v) : ''; }), sh(row.total)]);
+  tr.push([]); mg(t('gp') + ' %', st.gp); mg(t('op') + ' %', st.op);
+  tr.push([], [t('d_cost')]);
+  const costRows = [[res.basis === 'ledger' ? t('d_matLed') : t('d_mat'), st.mat], [t('d_frt'), st.frt], ...(st.duty ? [[t('dutyRefund'), st.duty]] : []), [t('d_othMfg'), st.oth], ...(st.depC ? [[st.depC.label, st.depC]] : []), [t('sga'), st.sga]];
+  costRows.filter(x => x[1] && x[1].total).forEach(([l, row]) => line('   ' + l, row));
+  XLSX.utils.book_append_sheet(wb, xSheet(tr, [30, ...keys.map(() => 13), 14]), t('xs_trend'));
+  // 3. Revenue by product
+  const pr = [['', ...keys.map(k => /Q/.test(k) ? colLabel(k) : monLabel(k)), t('total'), t('share')]];
+  [...st.rev.children].filter(c => Math.abs(c.total) > 0.5).sort((a, b) => b.total - a.total).forEach(c => pr.push([c.label, ...keys.map(k => V(c, k)), r2(c.total), sh(c.total)]));
+  pr.push([t('total'), ...keys.map(k => V(st.rev, k)), r2(rv), rv ? xPct(1) : '']);
+  XLSX.utils.book_append_sheet(wb, xSheet(pr, [30, ...keys.map(() => 13), 14, 10]), t('xs_prod'));
+  // 4. Accounts: SG&A and other production costs (all accounts, largest first)
+  const flat = rows => rows.flatMap(x => x.children && x.children.length ? x.children : [x]);
+  const acc = [];
+  const accBlock = (title, parent) => {
+    acc.push([title], ['', ...keys.map(k => /Q/.test(k) ? colLabel(k) : monLabel(k)), t('total'), t('d_ofGroup'), t('share')]);
+    flat(parent.children).filter(x => Math.abs(x.total) > 0.5).sort((a, b) => b.total - a.total)
+      .forEach(x => acc.push([x.label, ...keys.map(k => V(x, k)), r2(x.total), parent.total ? xPct(x.total / parent.total) : '', sh(x.total)]));
+    acc.push([t('total'), ...keys.map(k => V(parent, k)), r2(parent.total), '', sh(parent.total)], []);
+  };
+  accBlock(t('sga'), st.sga); accBlock(t('otherCogs'), st.oth);
+  XLSX.utils.book_append_sheet(wb, xSheet(acc, [36, ...keys.map(() => 13), 14, 10, 10]), t('xs_acc'));
+  // 5. Actual + forecast (same as the dashboard chart)
+  try {
+    const A = fcAll(); const all = [...A.actMonths, ...A.fcMonths]; const nA = A.actMonths.length;
+    const fv = (k, mo, i) => r2(i < nA ? (A.stA ? (A.stA[k].m[mo] || 0) : 0) : (A.stF[k].m[mo] || 0));
+    const fa = [[t('fc_dash')], ['', ...all.map((mo, i) => monLabel(mo) + (i < nA ? '' : ' (F)'))], [t('src'), ...all.map((_, i) => i < nA ? t('fc_actual') : t('fc_fc'))]];
+    [['rev', t('revenue')], ['cogs', t('cogs')], ['gp', t('gp')], ['sga', t('sga')], ['op', t('op')]].forEach(([k, l]) => fa.push([l, ...all.map((mo, i) => fv(k, mo, i))]));
+    fa.push([t('op') + ' %', ...all.map((mo, i) => { const v = fv('rev', mo, i); return v ? xPct(fv('op', mo, i) / v) : ''; })]);
+    XLSX.utils.book_append_sheet(wb, xSheet(fa, [26, ...all.map(() => 12)]), t('xs_fc'));
+  } catch (e) { console.error(e); }
+  // 6. Full statement + detail + checks
+  plSheets(wb, LAST, months, colFn);
+  XLSX.writeFile(wb, `JNFAM_Dashboard_${r.from}_${res.to}.xlsx`);
+};
+ACT.exportPL = () => {
+  if (!LAST) return; const { r, res } = LAST;
+  const wb = XLSX.utils.book_new(); plSheets(wb, LAST, monthKeys(r.from, res.to), colOf);
   XLSX.writeFile(wb, `JNFAM_PL_${r.from}_${res.to}.xlsx`);
 };
 
